@@ -2,11 +2,12 @@ import { Image, mount, Text, token, View } from "nsh";
 import { Input } from "nsh/base";
 import { titleBar } from "nsh/desktop";
 import cat from "./assets/sleeping-cat.webp";
+import { sidebarIcons } from "./src/sidebar-icons";
 import { sentence } from "./src/copy";
 import { EntryView } from "./src/entry-view";
 import { LibraryPage } from "./src/library-pages";
 import { createDictionaryState, type DictionaryState, type Label } from "./src/state";
-import { Button, Icon, Note } from "./src/ui";
+import { Button, Note } from "./src/ui";
 
 type ScreenProps = { state: DictionaryState; label: Label };
 
@@ -34,10 +35,8 @@ function Sidebar(props: ScreenProps) {
       <View desktop={{ windowDrag: true }} style={{ height: bar.height || barFallback, backgroundColor: token("sidebar") }} />
       <View class="gap-5 px-3">
         <View testID="sidebar-brand" class="flex-row items-center gap-2.5 px-2">
-          <View class="size-9 items-center justify-center rounded-lg" style={{ backgroundColor: token("sidebar-primary") }}>
-            <Icon name="book" color="sidebar-primary-foreground" size={19} />
-          </View>
-          <Text role="header" class="text-xl font-bold tracking-tight" style={{ color: token("foreground") }}>Lexicon</Text>
+          <Image src={sidebarIcons[state.data().sidebarIcon]} accessible={false} style={{ width: 44, height: 44 }} />
+          <Text role="header" class="text-xl font-bold tracking-tight" style={{ color: token("foreground") }}>Cozydict</Text>
         </View>
         <View class="gap-1">
           {navigation.map((item) => <Button testID={`nav-${item.page}`} variant="nav"
@@ -48,9 +47,7 @@ function Sidebar(props: ScreenProps) {
     </View>
     <View class="items-center gap-2 px-3">
       <Image src={cat} accessible={false} style={{ width: 160, height: 109 }} />
-      <View class="w-full border-t pt-3" style={{ borderColor: token("sidebar-border") }}>
-        <Text class="text-center text-xs" style={{ color: token("sidebar-foreground") }}>{t("offlineDictionary")}</Text>
-      </View>
+      <Text class="w-full text-center text-xs" style={{ color: token("sidebar-foreground") }}>{"Better Words,\nA Brighter You"}</Text>
     </View>
   </View>;
 }

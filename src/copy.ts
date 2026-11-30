@@ -12,7 +12,6 @@ export const copy = {
   navHistory: { en: "History", zh: "历史记录", hant: "查詢記錄" },
   navFavorites: { en: "Favorites", zh: "收藏", hant: "收藏" },
   navSettings: { en: "Settings", zh: "设置", hant: "設定" },
-  offlineDictionary: { en: "Offline dictionary", zh: "离线英汉词典", hant: "離線英漢詞典" },
   storageError: {
     en: "Local records couldn't be read or saved.",
     zh: "本地记录读取或保存失败。",
@@ -63,6 +62,12 @@ export const copy = {
   favoritesEmpty: { en: "Words you favorite appear here.", zh: "收藏的词会显示在这里。", hant: "收藏的單字會顯示在這裡。" },
   settingsTitle: { en: "Settings", zh: "设置", hant: "設定" },
 
+  sidebarIcon: { en: "Sidebar icon", zh: "侧栏图标", hant: "側欄圖示" },
+  sidebarIconNote: { en: "Choose the icon shown in the sidebar.", zh: "选择侧栏顶部显示的图标。", hant: "選擇側欄頂部顯示的圖示。" },
+  iconOrange: { en: "Orange cat", zh: "橘猫", hant: "橘貓" },
+  iconGray: { en: "Gray cat", zh: "灰猫", hant: "灰貓" },
+  iconSiamese: { en: "Siamese cat", zh: "暹罗猫", hant: "暹羅貓" },
+  iconWhite: { en: "White cat", zh: "白猫", hant: "白貓" },
   theme: { en: "Theme", zh: "主题", hant: "主題" },
   themeNote: { en: "Follows the system until you choose an appearance.", zh: "选择固定外观，或跟随系统。", hant: "選擇固定外觀，或跟隨系統。" },
   themeLight: { en: "Light", zh: "明色", hant: "明色" },

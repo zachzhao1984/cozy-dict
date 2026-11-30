@@ -1,8 +1,10 @@
-import { Text, token, View } from "nsh";
+import { Image, Text, token, View } from "nsh";
 import { Button as BaseButton, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
-import { ArrowRight, BookOpen, Bookmark, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
+import { ArrowRight, BookOpen, Bookmark, Check, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
+import type { SidebarIcon } from "./sidebar-icons";
+import { sidebarIcons } from "./sidebar-icons";
 
 /** A color role of the app's theme (`theme.json`); every color in the app comes from one. */
 export type Role =
@@ -24,7 +26,8 @@ const glyphs = {
   settings: SlidersHorizontal,
   sound: Volume2,
   arrow: ArrowRight,
-  close: X
+  close: X,
+  check: Check
 } as const;
 
 type IconName = keyof typeof glyphs;
@@ -174,6 +177,19 @@ export function Segment(props: { label: string; testID?: string; selected: boole
     focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}
   >
     <Text class="text-sm text-muted-foreground group-aria-pressed:text-primary group-aria-pressed:font-semibold">{props.label}</Text>
+  </Toggle>;
+}
+
+/** A pictured choice for a sidebar icon, with a visible and accessible selected state. */
+export function IconChoice(props: { image: SidebarIcon; label: string; selected: boolean; onPress: () => void; testID: string }) {
+  return <Toggle testID={props.testID} accessibilityLabel={props.label} pressed={props.selected}
+    onChange={props.onPress} class="items-center gap-1 rounded-lg border p-2"
+    style={{ borderColor: color(props.selected ? "primary" : "border"), backgroundColor: color(props.selected ? "muted" : "card") }}
+    hoverStyle={{ backgroundColor: color("wash-hover") }}
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
+    <Image src={sidebarIcons[props.image]} accessible={false} style={{ width: 64, height: 64 }} />
+    <Text class="text-xs" style={{ color: color("foreground") }}>{props.label}</Text>
+    {props.selected && <Icon name="check" color="primary" />}
   </Toggle>;
 }
 

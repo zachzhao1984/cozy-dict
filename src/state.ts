@@ -2,6 +2,7 @@ import { batch, computed, setColorScheme, signal } from "nsh";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { lookup, normalize, pronounce, search, type Accent, type Entry, type Variant } from "./dictionary";
 import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type UserData } from "./user-data";
+import type { SidebarIcon } from "./sidebar-icons";
 
 export type Page = "search" | "history" | "favorites" | "settings";
 
@@ -157,6 +158,7 @@ export function createDictionaryState() {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
     term, entries, selected, selectEntry, selectedSense, entry, loading, failed, variant, data, storageError,
     speaking, speechError, speak, toggleFavorite, language, label, theme,
+    setSidebarIcon: (sidebarIcon: SidebarIcon) => void changeData((current) => ({ ...current, sidebarIcon })),
     setVariant: (variant: Variant) => void changeData((current) => ({ ...current, variant })),
     setLanguage: (interfaceLanguage: InterfaceLanguage) => void changeData((current) => ({ ...current, interfaceLanguage })),
     setTheme: (next: Appearance) => {

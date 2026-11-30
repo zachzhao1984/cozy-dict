@@ -1,6 +1,7 @@
 import { Storage } from "nsh";
 import type { InterfaceLanguage } from "./copy";
 import type { Entry, Variant } from "./dictionary";
+import { isSidebarIcon, type SidebarIcon } from "./sidebar-icons";
 
 const storageKey = "lexicon.user.v2";
 const legacyStorageKey = "lexicon.user.v1";
@@ -20,6 +21,7 @@ export interface UserData {
   /** The language of the app's own labels and controls. */
   interfaceLanguage: InterfaceLanguage;
   theme: Appearance;
+  sidebarIcon: SidebarIcon;
   history: string[];
   favorites: SavedEntry[];
 }
@@ -28,6 +30,7 @@ export const defaults: UserData = {
   variant: "simplified",
   interfaceLanguage: "zh",
   theme: "system",
+  sidebarIcon: "orange",
   history: [],
   favorites: [],
 };
@@ -47,6 +50,7 @@ export async function readUserData(): Promise<UserData> {
     variant,
     interfaceLanguage: interfaceLanguages.includes(data.interfaceLanguage) ? data.interfaceLanguage : followedVariant,
     theme: appearances.includes(data.theme) ? data.theme : defaults.theme,
+    sidebarIcon: isSidebarIcon(data.sidebarIcon) ? data.sidebarIcon : defaults.sidebarIcon,
     history: Array.isArray(data.history) ? data.history : defaults.history,
     favorites: Array.isArray(data.favorites) ? data.favorites : defaults.favorites,
   };

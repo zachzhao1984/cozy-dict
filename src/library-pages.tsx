@@ -1,7 +1,7 @@
 import { openUrl, Scroll, Text, token, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
-import { Button, Icon, Note, PressRow, Rule, Section, Segment, Segmented } from "./ui";
+import { Button, Icon, IconChoice, Note, PressRow, Rule, Section, Segment, Segmented } from "./ui";
 
 type PageProps = { state: DictionaryState; label: Label };
 
@@ -43,6 +43,20 @@ function Settings(props: PageProps) {
   const { state, label: t } = props;
   return <PageBody>
     <PageTitle text={t("settingsTitle")} />
+    <View class="gap-3">
+      <Section text={t("sidebarIcon")} />
+      <Note text={t("sidebarIconNote")} />
+      <View class="flex-row flex-wrap gap-2">
+        {([
+          { id: "orange", label: "iconOrange" },
+          { id: "gray", label: "iconGray" },
+          { id: "siamese", label: "iconSiamese" },
+          { id: "white", label: "iconWhite" },
+        ] as const).map((item) => <IconChoice image={item.id} label={t(item.label)} testID={`sidebar-icon-${item.id}`}
+          selected={state.data().sidebarIcon === item.id} onPress={() => state.setSidebarIcon(item.id)} />)}
+      </View>
+    </View>
+    <Rule />
     <View class="gap-3">
       <Section text={t("theme")} />
       <Note text={t("themeNote")} />

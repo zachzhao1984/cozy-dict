@@ -76,12 +76,13 @@ test("loads legacy preferences, history and favorites and saves only supported d
   await app.type("id:search-input", "  HEAVY   RAIN  ");
   await app.submit("id:search-input");
   await app.waitFor("text:heavy rain");
-  expect(app.texts()).toContain("搭配");
+  expect(app.shows("id:related-sidebar")).toBe(false);
   await app.waitUntil(() => Boolean(app.storage()["lexicon.user.v2"]));
   expect(JSON.parse(app.storage()["lexicon.user.v2"])).toEqual({
     variant: legacyData.variant,
     interfaceLanguage: "hant",
     theme: "system",
+    sidebarIcon: "orange",
     history: ["heavy rain", "software"],
     favorites: legacyData.favorites,
   });
@@ -91,17 +92,20 @@ test("loads legacy preferences, history and favorites and saves only supported d
 test("switches senses and shows the related blocks", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:resilient");
+  expect(app.shows("id:related-sidebar")).toBe(false);
   await app.type("id:search-input", "bloom");
   await app.submit("id:search-input");
   await app.waitFor("text:a flower, or the time when flowers open");
   expect(app.texts()).toContain("短语");
   expect(app.texts()).toContain("in bloom");
   expect(app.texts()).toContain("Bloomberg");
-  expect(app.texts()).toContain("搭配");
+  expect(app.shows("text:搭配")).toBe(false);
+  expect(app.shows("text:反义词")).toBe(false);
   await app.press("label:3. 繁荣、兴旺");
   await app.waitFor("text:to become healthy, happy or successful");
   expect(app.shows("text:a flower, or the time when flowers open")).toBe(false);
   expect(app.texts()).toContain("繁荣, 兴旺, 茁壮成长");
+  expect(app.texts()).toContain("反义词");
   await app.press("label:1. 花、花朵");
   await app.waitFor("text:a flower, or the time when flowers open");
 });
@@ -189,7 +193,7 @@ test("applies the theme, the interface language and the definition language on t
   await app.waitFor("text:有韧性的, 适应力强的, 能迅速恢复的");
   expect(app.texts()).toContain("Definition");
   expect(app.texts()).toContain("Examples");
-  expect(app.texts()).toContain("Not recorded");
+  expect(app.shows("text:Not recorded")).toBe(false);
 
   // Definition language: only the definitions and examples follow it.
   await app.press("id:nav-settings");
@@ -223,7 +227,21 @@ test("starts with the saved theme and interface language", async () => {
       }),
     },
   });
-  await app.waitFor("text:Offline dictionary");
+  await app.waitFor("text:Better Words,\nA Brighter You");
   expect(app.texts()).toContain("Search");
   expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#131a2bff");
+});
+
+test("persists the selected sidebar icon", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:resilient");
+  await app.press("id:nav-settings");
+  await app.press("id:sidebar-icon-gray");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").sidebarIcon === "gray");
+  const stored = app.storage()["lexicon.user.v2"];
+  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": stored } });
+  await reopened.waitFor("text:resilient");
+  await reopened.press("id:nav-settings");
+  expect(reopened.viewStyle("id:sidebar-icon-gray")!.backgroundColor).toBe("#e7eeffff");
+  expect(reopened.viewStyle("id:sidebar-icon-orange")!.backgroundColor).toBe("#fdfdffff");
 });

@@ -113,14 +113,12 @@ function SenseTabs(props: DetailProps) {
   </View>;
 }
 
-function RelationChips(props: { words: string[]; label: string; empty: string; open: (word: string) => void }) {
+function RelationChips(props: { words: string[]; label: string; open: (word: string) => void }) {
   return <View class="min-w-0 flex-1 gap-2">
     <FieldLabel text={props.label} />
-    {props.words.length > 0
-      ? <View class="flex-row flex-wrap gap-1.5">
-        {props.words.map((word) => <Button label={word} variant="chip" class="min-h-8 px-2.5" onPress={() => props.open(word)} />)}
-      </View>
-      : <Note text={props.empty} />}
+    <View class="flex-row flex-wrap gap-1.5">
+      {props.words.map((word) => <Button label={word} variant="chip" class="min-h-8 px-2.5" onPress={() => props.open(word)} />)}
+    </View>
   </View>;
 }
 
@@ -144,10 +142,11 @@ function SensePanel(props: DetailProps & { sense: Sense }) {
         </View>
       </Surface>)}
     </View>}
-    <View class="flex-col gap-5 border-t pt-4 md:flex-row md:gap-6" style={{ borderColor: token("border") }}>
-      <RelationChips words={props.sense.synonyms} label={t("synonyms")} empty={t("notRecorded")} open={state.openWord} />
-      <RelationChips words={props.sense.antonyms} label={t("antonyms")} empty={t("notRecorded")} open={state.openWord} />
-    </View>
+    {(props.sense.synonyms.length > 0 || props.sense.antonyms.length > 0) &&
+      <View class="flex-col gap-5 border-t pt-4 md:flex-row md:gap-6" style={{ borderColor: token("border") }}>
+        {props.sense.synonyms.length > 0 && <RelationChips words={props.sense.synonyms} label={t("synonyms")} open={state.openWord} />}
+        {props.sense.antonyms.length > 0 && <RelationChips words={props.sense.antonyms} label={t("antonyms")} open={state.openWord} />}
+      </View>}
   </View>;
 }
 
@@ -165,7 +164,6 @@ function RelatedBlock(props: {
   title: string;
   items: RelatedEntry[];
   note?: string;
-  empty: string;
   open: (word: string) => void;
   variant: Variant;
 }) {
@@ -174,23 +172,21 @@ function RelatedBlock(props: {
       <Section text={props.title} />
       {props.note && <Text class="text-xs" style={{ color: token("muted-foreground") }}>{props.note}</Text>}
     </View>
-    {props.items.length > 0
-      ? props.items.map((item, index) => <View class={index > 0 ? "border-t pt-1.5" : ""} style={{ borderColor: token("border") }}>
-        <RelatedRow item={item} open={props.open} variant={props.variant} />
-      </View>)
-      : <Text class="px-2 py-1 text-sm" style={{ color: token("muted-foreground") }}>{props.empty}</Text>}
+    {props.items.map((item, index) => <View class={index > 0 ? "border-t pt-1.5" : ""} style={{ borderColor: token("border") }}>
+      <RelatedRow item={item} open={props.open} variant={props.variant} />
+    </View>)}
   </Surface>;
 }
 
 function RelatedSidebar(props: DetailProps) {
   const { state, label: t } = props;
   return <View testID="related-sidebar" class="flex-row flex-wrap gap-3 lg:w-60 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:pt-1">
-    <RelatedBlock title={t("phraseBlock")} items={props.entry.phrases} empty={t("notRecorded")}
-      open={state.openWord} variant={state.variant()} />
-    <RelatedBlock title={t("collocationBlock")} items={props.entry.collocations} empty={t("notRecorded")}
-      open={state.openWord} variant={state.variant()} />
-    <RelatedBlock title={t("properNameBlock")} items={props.entry.properNames} empty={t("notRecorded")}
-      note={t("similarSpelling")} open={state.openWord} variant={state.variant()} />
+    {props.entry.phrases.length > 0 && <RelatedBlock title={t("phraseBlock")} items={props.entry.phrases}
+      open={state.openWord} variant={state.variant()} />}
+    {props.entry.collocations.length > 0 && <RelatedBlock title={t("collocationBlock")} items={props.entry.collocations}
+      open={state.openWord} variant={state.variant()} />}
+    {props.entry.properNames.length > 0 && <RelatedBlock title={t("properNameBlock")} items={props.entry.properNames}
+      note={t("similarSpelling")} open={state.openWord} variant={state.variant()} />}
   </View>;
 }
 
@@ -216,7 +212,7 @@ export function EntryView(props: DetailProps) {
           </>
           : <Note class="mt-6" text={t("emptyEntry")} />}
       </View>
-      <RelatedSidebar {...props} />
+      {(props.entry.phrases.length > 0 || props.entry.collocations.length > 0 || props.entry.properNames.length > 0) && <RelatedSidebar {...props} />}
     </View>
   </Scroll>;
 }
