@@ -15,7 +15,7 @@ type ScreenProps = { state: DictionaryState; label: Label };
  * reports one (headless runs). It matches `titleBar.height` in nsh.json, the window inset
  * the platform's controls sit in; it is a window measurement, not layout spacing.
  */
-const barFallback = 52;
+const barFallback = 56;
 
 const navigation = [
   { page: "search", icon: "search", name: "navSearch" },
@@ -71,23 +71,23 @@ function Toolbar(props: ScreenProps) {
         paddingRight: bar.right > 0 ? bar.right + 24 : undefined
       }}
     >
-      <View class="max-w-3xl min-w-0 flex-1 flex-row items-center gap-2">
-        <View class="min-h-9 min-w-0 flex-1 flex-row items-center gap-2 rounded-(--radius) px-3"
-          style={{ backgroundColor: token("muted") }}
-          focusWithinStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 2, borderRadius: token("radius") }}>
-          <Icon name="search" color="muted-foreground" size={18} />
-          <Input testID="search-input" accessibilityLabel={t("searchLabel")}
-            class="h-9 min-w-0 flex-1 text-base" style={{ color: token("foreground") }}
-            focusVisibleStyle={{ outlineWidth: 0 }}
-            value={state.input()} placeholder={t("searchPlaceholder")}
-            autoCapitalize="none" autoCorrect={false} maxLength={128} submitBehavior="submit"
-            onChange={({ value }) => state.changeInput(value)} onSubmit={({ text }) => void state.openWord(text)}
-            onKeyDown={({ key }) => { if (key === "Escape") state.clearSuggestions(); }} />
-          {Boolean(state.input()) && <Button label={t("clearSearch")} icon="close" iconOnly
-            class="-mr-1" testID="clear-search" onPress={() => state.changeInput("")} />}
-        </View>
-        <Button variant="primary" label={t("submitSearch")} testID="submit-search"
-          disabled={!state.input().trim()} onPress={submit} />
+      <View
+        desktop={{ windowDrag: false }}
+        class="max-w-xl min-h-8 min-w-0 flex-1 flex-row items-center gap-1 rounded-(--radius-field) px-3"
+        style={{ backgroundColor: token("muted") }}
+        focusWithinStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0, borderRadius: token("radius-field") }}>
+        <Input testID="search-input" accessibilityLabel={t("searchLabel")}
+          class="h-7 min-w-0 flex-1 text-base"
+          style={{ color: token("foreground"), backgroundColor: token("muted") }}
+          focusVisibleStyle={{ outlineWidth: 0 }}
+          value={state.input()} placeholder={t("searchPlaceholder")}
+          autoCapitalize="none" autoCorrect={false} maxLength={128} submitBehavior="submit"
+          onChange={({ value }) => state.changeInput(value)} onSubmit={({ text }) => void state.openWord(text)}
+          onKeyDown={({ key }) => { if (key === "Escape") state.clearSuggestions(); }} />
+        {Boolean(state.input()) && <Button label={t("clearSearch")} icon="close" iconOnly
+          variant="plain" size="sm" testID="clear-search" onPress={() => state.changeInput("")} />}
+        <Button label={t("submitSearch")} icon="search" iconOnly variant="plain" size="sm"
+          testID="submit-search" disabled={!state.input().trim()} onPress={submit} />
       </View>
     </View>
     {state.suggestions().length > 0 && <View class="max-w-3xl flex-row flex-wrap gap-1.5 px-6 pb-3 lg:px-8" testID="suggestions">

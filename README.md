@@ -18,6 +18,7 @@ nsh run
 
 - `App.tsx`、`src/entry-view.tsx` 和 `src/library-pages.tsx` 提供应用外壳、词条和资料库界面。
 - `theme.json` 是设计令牌（`nsh.json` 的 `"theme"`）；`src/ui.tsx` 是应用自己的控件层，包住 `nsh/base`，页面只用它。`src/copy.ts` 保存全部界面文案的英文、简体、繁体三版。`DESIGN.md` 记录版式、动效清单和无障碍约定。
+- 图标来自 [Lucide](https://lucide.dev)（ISC 许可），经 [`nsh-icon`](https://github.com/huacnlee/nsh-icon) 引入：`nsh-icon` 负责绘制，`nsh-icon-lucide` 提供图标常量，只有实际 import 的图标进入包体。
 - `src/state.ts` 管理搜索请求、结果选择、发音状态和用户操作。`src/user-data.ts` 通过 nsh 本地存储保存简繁偏好、历史和收藏。
 - `ext/lexicon-native` 在后台线程查询只读 SQLite，并调用系统语音。首次查词时解压随应用分发的数据库到内存。启动和查词均可离线使用。
 

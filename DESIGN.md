@@ -4,19 +4,20 @@
 
 ## 标题栏
 
-系统标题栏隐藏（`nsh.json` 的 `window.titleBar`：`style: "hidden"`、`height: 52`），窗口内容一直画到窗口顶边，所以标题栏区域跟随主题，不再出现系统配色的横条：
+系统标题栏隐藏（`nsh.json` 的 `window.titleBar`：`style: "hidden"`、`height: 56`），窗口内容一直画到窗口顶边，所以标题栏区域跟随主题，不再出现系统配色的横条：
 
 - **左**：侧栏自己的底色铺到窗口顶边，系统窗口按钮（macOS 红绿灯）落在这一段里；品牌行从它下方开始，留出 `titleBar().left` 的宽度，不与按钮重叠。
-- **右**：内容区的搜索行就是标题栏本体，高度取 `titleBar().height`，底色用 `background` 令牌，搜索框和「查词」垂直居中；Windows 和 GTK 的窗口按钮画在这一段右端，所以右侧留给 `titleBar().right`。
+- **右**：内容区的搜索行就是标题栏本体，高度取 `titleBar().height`，底色用 `background` 令牌；Windows 和 GTK 的窗口按钮画在这一段右端，所以右侧留给 `titleBar().right`。
+- **搜索框**：32pt 高、最宽 576pt 的胶囊（`radius-field` 令牌 16pt，等于高度的一半），在 56pt 的栏里上下各留 12pt，焦点环沿胶囊贴边画（`outlineOffset` 为 0，不留间隙），离窗口边缘还有余量。输入框自己铺 `muted` 底色，和容器同色，圆角内不会露出后面的栏底色。框内左侧只有输入文字，右端是放大镜按钮（唯一的提交入口，点击即查词），放大镜左侧是清除按钮（有内容时才出现）；回车同样提交，没有独立的搜索按钮。这一段的按压控件显式标了 `windowDrag(false)`，图标本身不接收按压。
 - **拖动**：两段都标了 `windowDrag`，按下即拖动窗口，双击走系统行为；标题栏里的输入框和按钮照常可点。整条窗口标题栏没有第二个空行。
-- **高度来源**：`titleBar()` 是窗口测量值；无窗口时（无窗口的测试宿主）回落到 52pt，与 `nsh.json` 的值一致。这是少数允许的字面尺寸。
+- **高度来源**：`titleBar()` 是窗口测量值；无窗口时（无窗口的测试宿主）回落到 52pt，与 `nsh.json` 的值一致。这是少数允许的字面尺寸。搜索框 32pt 居中，上下各留 12pt，键盘焦点环不会贴到窗口边缘。
 
 ## 设计系统
 
-- **主题令牌**：颜色、圆角和字体只写在 `theme.json`（`nsh.json` 的 `"theme"`，shadcn 的 `cssVars` 格式），每个令牌都有浅色和深色值。界面代码通过 `token("角色")` 读取，不写十六进制颜色。角色按用途命名：`background`/`foreground`、`card`、`muted`/`muted-foreground`、`primary` 及其 `primary-hover`/`primary-active`、`secondary`、`accent`、`border`、`ring`、`destructive`、侧栏族 `sidebar*`，以及悬停洗色 `wash-hover`、`rail-hover`。`radius` 为 13pt，`font-sans` 为 Avenir Next + PingFang SC 回退。
+- **主题令牌**：颜色、圆角和字体只写在 `theme.json`（`nsh.json` 的 `"theme"`，shadcn 的 `cssVars` 格式），每个令牌都有浅色和深色值。界面代码通过 `token("角色")` 读取，不写十六进制颜色。角色按用途命名：`background`/`foreground`、`card`、`muted`/`muted-foreground`、`primary` 及其 `primary-hover`/`primary-active`、`secondary`、`accent`、`border`、`ring`、`destructive`、侧栏族 `sidebar*`，以及悬停洗色 `wash-hover`、`rail-hover`。`radius` 为 13pt。字体沿用系统：不设 `font-sans`，界面文字用平台自己的 UI 字体（macOS 旧金山 + 苹方、Windows 微软雅黑、Linux 系统无衬线），中英文同一套。只有例句的引号 `“` 用 `font-quote`（Georgia），因为它是版式里的装饰字形。
 - **`ui` 层**：`src/ui.tsx` 包住 `nsh/base`。`Button` 一个尺寸统一高度、内距、圆角、字号和间隙，`variant` 表达语义（`primary`、`secondary`、`ghost`、`nav`、`chip`），悬停、按下、聚焦、选中、禁用状态都在组件内。`TabBar`/`TabItem` 包住 `Tabs`/`Tab`，`Segmented`/`Segment` 包住 `ToggleGroup`/`Toggle`，`PressRow` 包住行按钮，`Surface`、`Section`、`Label`、`Note`、`Rule`、`Icon` 提供表面、标题、次要文字、分隔线和一个图标族的绘制。功能页只用这些组件和布局原语。
 - **界面文字**：所有用户可见文案集中在 `src/copy.ts`，每条都有英文、简体、繁体三种写法，缺一种就是类型错误。界面语言与释义语言互相独立。
-- **图标**：单一线性图标族，由 `Icon` 用 Canvas 绘制，颜色取自令牌；不使用文字字符或 emoji 当图标。
+- **图标**：单一图标族，经 `nsh-icon` 引入 [Lucide](https://lucide.dev)（`src/ui.tsx` 的 `Icon` 包一层，按用途映射到具体图标），用 `text-*` 令牌类着色，靠 `currentColor` 跟随深浅主题；不使用文字字符或 emoji 当图标。用到的图标：`BookOpen`、`Search`、`Clock`、`Bookmark`、`SlidersHorizontal`、`Volume2`、`Heart`、`ArrowRight`、`X`。
 
 ## 查词页结构
 
@@ -50,6 +51,7 @@
 | 切换主题 | 令牌换成另一套值，所有表面、文字和边框在同一帧重绘，不做渐变 | 相同 |
 | 切换界面语言或释义语言 | 文字原位替换，版式按新文字重新布局 | 相同 |
 | 设置里的多选一 | 选中段换成卡片面、文字加粗，`transition-colors` 150ms | 即时完成 |
+| 搜索框的清除按钮出现/消失 | 随内容原位出现或消失，不做淡入淡出：打字时反复闪动会干扰阅读 | 相同 |
 | 查词结果、候选、空状态、错误 | 原位更新，不用装饰性过渡延迟内容 | 相同 |
 | 搜索中 | 原位显示读取状态，输入保持可用 | 相同 |
 | 窄窗重排 | 越过 `lg` 断点后右栏移到下方并排，保留当前义项和滚动位置 | 相同 |
@@ -58,7 +60,7 @@
 
 ## 状态与无障碍
 
-- 每个控件都有可见的键盘焦点环（`ring` 令牌，画在控件外侧）；禁用态透明度和使用光标同时改变，不只靠颜色。
+- 每个控件都有可见的键盘焦点环（`ring` 令牌，贴着控件边缘画，不留间隙）；禁用态透明度和使用光标同时改变，不只靠颜色。
 - 搜索框、清空、查词、音标、收藏、义项标签、关联词和右栏行都可用键盘到达；义项组内用方向键。
 - 空词条、读取中、读取失败、未找到和无反义词都有文字说明，不只留白。
 - 深色外观使用同一套令牌的深色值，已在运行的应用里核对工具栏、词头、义项、例句和右栏。

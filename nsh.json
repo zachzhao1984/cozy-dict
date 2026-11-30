@@ -15,7 +15,7 @@
     },
     "titleBar": {
       "style": "hidden",
-      "height": 52
+      "height": 56
     }
   },
   "application": {
@@ -34,6 +34,8 @@
   "dependencies": {
     "lexicon-native": {
       "path": "ext/lexicon-native"
-    }
+    },
+    "nsh-icon": "^0.2.2",
+    "nsh-icon-lucide": "^0.2.2"
   }
 }

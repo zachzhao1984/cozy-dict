@@ -2,8 +2,8 @@
   "cssVars": {
     "theme": {
       "radius": "13px",
-      "font-sans": "Avenir Next, PingFang SC, Microsoft YaHei, sans-serif",
-      "font-quote": "Georgia"
+      "font-quote": "Georgia",
+      "radius-field": "16px"
     },
     "light": {
       "background": "#f6f8ff",

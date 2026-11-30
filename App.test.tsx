@@ -122,10 +122,14 @@ test("lays out the sense controls, the favorite and the related blocks", async (
 
   expect(sidebar.width).toBe(176);
   expect(entry.x).toBeGreaterThan(sidebar.width);
-  // The search row is the title bar the app draws, and the brand clears its window controls.
-  expect(app.layout("id:search-input")!.y).toBeLessThan(12);
-  expect(app.layout("id:submit-search")!.y).toBeLessThan(12);
-  expect(app.layout("id:sidebar-brand")!.y).toBeGreaterThanOrEqual(52);
+  // The search row is the title bar the app draws, its field padded above the window edge,
+  // with the magnifier at the field's end and the clear icon before it.
+  expect(app.layout("id:search-input")!.y).toBeGreaterThanOrEqual(12);
+  expect(app.layout("id:submit-search")!.y).toBeGreaterThanOrEqual(14);
+  expect(app.layout("id:clear-search")!.x).toBeLessThan(app.layout("id:submit-search")!.x);
+  // The field is a short pill: about 576 wide, its text inset from both ends.
+  expect(app.layout("id:search-input")!.width).toBeLessThanOrEqual(500);
+  expect(app.layout("id:sidebar-brand")!.y).toBeGreaterThanOrEqual(56);
   // The related blocks sit beside the entry, inside the same row.
   expect(related.x).toBeGreaterThan(entry.x + entry.width - 1);
   expect(Math.abs(related.y - entry.y)).toBeLessThan(2);

@@ -1,5 +1,7 @@
-import { Canvas, Path2D, Text, token, View } from "nsh";
+import { Text, token, View } from "nsh";
 import { Button as BaseButton, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
+import { Icon as Glyph } from "nsh-icon";
+import { ArrowRight, BookOpen, Bookmark, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
 
 /** A color role of the app's theme (`theme.json`); every color in the app comes from one. */
@@ -12,51 +14,70 @@ export type Role =
 
 const color = (role: Role): string => token(role) as string;
 
-const icons = {
-  book: "M12 6C9 3 5 4 3 5V19C6 18 9 18 12 21C15 18 18 18 21 19V5C19 4 15 3 12 6V21",
-  search: "M16 11A5 5 0 1 1 6 11A5 5 0 1 1 16 11M15 15L20 20",
-  clock: "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L15 14",
-  bookmark: "M6 4H18V21L12 17L6 21Z",
-  heart: "M12 20.5C12 20.5 3 14.8 3 8.7C3 5.9 5.3 3.5 8.1 3.5C10 3.5 11.2 4.6 12 5.8C12.8 4.6 14 3.5 15.9 3.5C18.7 3.5 21 5.9 21 8.7C21 14.8 12 20.5 12 20.5Z",
-  settings: "M4 7H10M14 7H20M14 17H20M4 17H10M10 4V10M14 14V20",
-  sound: "M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 6Q24 12 19 18",
-  arrow: "M5 12H19M14 7L19 12L14 17",
-  close: "M6 6L18 18M18 6L6 18",
-  check: "M5 12L10 17L19 7"
+/** The app's icons, one per job, from the single family the app uses (Lucide). */
+const glyphs = {
+  book: BookOpen,
+  search: Search,
+  clock: Clock,
+  bookmark: Bookmark,
+  heart: Heart,
+  settings: SlidersHorizontal,
+  sound: Volume2,
+  arrow: ArrowRight,
+  close: X
+} as const;
+
+type IconName = keyof typeof glyphs;
+
+/** The text color of each role, for an icon drawn in `currentColor`. */
+const tints: Record<Role, string> = {
+  background: "text-background",
+  foreground: "text-foreground",
+  card: "text-card",
+  muted: "text-muted",
+  "muted-foreground": "text-muted-foreground",
+  secondary: "text-secondary",
+  "secondary-foreground": "text-secondary-foreground",
+  primary: "text-primary",
+  "primary-foreground": "text-primary-foreground",
+  "primary-hover": "text-primary-hover",
+  "primary-active": "text-primary-active",
+  accent: "text-accent",
+  "accent-foreground": "text-accent-foreground",
+  border: "text-border",
+  ring: "text-ring",
+  destructive: "text-destructive",
+  sidebar: "text-sidebar",
+  "sidebar-foreground": "text-sidebar-foreground",
+  "sidebar-accent": "text-sidebar-accent",
+  "sidebar-accent-foreground": "text-sidebar-accent-foreground",
+  "sidebar-border": "text-sidebar-border",
+  "sidebar-primary": "text-sidebar-primary",
+  "sidebar-primary-foreground": "text-sidebar-primary-foreground",
+  "wash-hover": "text-wash-hover",
+  "rail-hover": "text-rail-hover"
 };
 
-type IconName = keyof typeof icons;
-
-/** An icon from the app's single icon family, drawn in a theme color. */
-export function Icon(props: { name: IconName; color?: Role; size?: number; filled?: boolean }) {
-  return <Canvas
-    accessible={false}
-    style={{ width: props.size ?? 17, height: props.size ?? 17, flexShrink: 0, pointerEvents: "none" }}
-    draw={(cx, size) => {
-      cx.scale(size.width / 24, size.height / 24);
-      const path = new Path2D(icons[props.name]);
-      if (props.filled) {
-        cx.fillStyle = color(props.color ?? "foreground");
-        cx.fill(path);
-        return;
-      }
-      cx.strokeStyle = color(props.color ?? "foreground");
-      cx.lineWidth = 1.7;
-      cx.lineCap = "round";
-      cx.lineJoin = "round";
-      cx.stroke(path);
-    }}
+/** An icon of the app's family, drawn in a theme color and hidden from screen readers. */
+export function Icon(props: { name: IconName; color?: Role; size?: number }) {
+  return <Glyph
+    icon={glyphs[props.name]}
+    size={props.size ?? 17}
+    class={tints[props.color ?? "foreground"]}
+    style={{ pointerEvents: "none" }}
   />;
 }
 
-type Variant = "primary" | "secondary" | "ghost" | "nav" | "chip";
+type Variant = "primary" | "secondary" | "ghost" | "nav" | "chip" | "plain";
 
-const looks: Record<Variant, { bg: Role; fg: Role; hover: Role; active: Role; selectedBg: Role; selectedFg: Role; edge: Role | null }> = {
+const looks: Record<Variant, { bg: Role | null; fg: Role; hover: Role; active: Role; selectedBg: Role; selectedFg: Role; edge: Role | null }> = {
   primary: { bg: "primary", fg: "primary-foreground", hover: "primary-hover", active: "primary-active", selectedBg: "primary-active", selectedFg: "primary-foreground", edge: null },
   secondary: { bg: "card", fg: "foreground", hover: "muted", active: "secondary", selectedBg: "muted", selectedFg: "primary", edge: "border" },
   ghost: { bg: "background", fg: "foreground", hover: "muted", active: "secondary", selectedBg: "muted", selectedFg: "primary", edge: null },
   nav: { bg: "sidebar", fg: "sidebar-foreground", hover: "rail-hover", active: "sidebar-accent", selectedBg: "sidebar-accent", selectedFg: "sidebar-accent-foreground", edge: null },
-  chip: { bg: "muted", fg: "primary", hover: "wash-hover", active: "secondary", selectedBg: "primary", selectedFg: "primary-foreground", edge: null }
+  chip: { bg: "muted", fg: "primary", hover: "wash-hover", active: "secondary", selectedBg: "primary", selectedFg: "primary-foreground", edge: null },
+  /** No surface of its own: an icon inside a field or a row, which the surface around it draws. */
+  plain: { bg: null, fg: "primary", hover: "wash-hover", active: "secondary", selectedBg: "muted", selectedFg: "primary", edge: null }
 };
 
 /**
@@ -67,6 +88,7 @@ export function Button(props: {
   label: string;
   onPress: () => void;
   variant?: Variant;
+  size?: "sm" | "md";
   icon?: IconName;
   iconOnly?: boolean;
   selected?: boolean;
@@ -77,12 +99,17 @@ export function Button(props: {
   const look = () => looks[props.variant ?? "ghost"];
   const backgroundRole = () => props.selected ? look().selectedBg : look().bg;
   const foregroundRole = () => props.selected ? look().selectedFg : look().fg;
-  const background = () => color(backgroundRole());
+  const background = () => {
+    const role = backgroundRole();
+    return role ? color(role) : "transparent";
+  };
   const edge = () => {
     const role = look().edge;
     return role ? color(role) : "transparent";
   };
-  const height = () => props.iconOnly ? "size-9 items-center justify-center rounded-md" : "min-h-9 flex-row items-center gap-2 rounded-md px-3";
+  const height = () => props.size === "sm"
+    ? props.iconOnly ? "size-7 items-center justify-center rounded-md" : "min-h-7 flex-row items-center gap-1.5 rounded-md px-2.5"
+    : props.iconOnly ? "size-9 items-center justify-center rounded-md" : "min-h-9 flex-row items-center gap-2 rounded-md px-3";
   return <BaseButton
     testID={props.testID}
     accessibilityLabel={props.label}
@@ -93,10 +120,10 @@ export function Button(props: {
     hoverStyle={{ backgroundColor: color(look().hover) }}
     activeStyle={{ backgroundColor: color(look().active) }}
     disabledStyle={{ opacity: 0.5, backgroundColor: background() }}
-    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 2 }}
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}
     onPress={props.onPress}
   >
-    {props.icon && <Icon name={props.icon} color={foregroundRole()} />}
+    {props.icon && <Icon name={props.icon} color={foregroundRole()} size={props.size === "sm" ? 15 : 17} />}
     {!props.iconOnly && <Text class="shrink text-sm font-medium" style={{ color: color(foregroundRole()) }}>{props.label}</Text>}
   </BaseButton>;
 }
@@ -120,7 +147,7 @@ export function TabItem(props: { label: string; selected: boolean; onPress: () =
     class="group min-w-0 flex-1 items-start justify-center rounded-t-lg px-3 pt-2 pb-2.5 transition-colors duration-150 hover:bg-card motion-reduce:transition-none"
     style={{ borderBottomWidth: 2, borderBottomColor: "transparent" }}
     selectedStyle={{ backgroundColor: color("muted"), borderBottomColor: color("primary") }}
-    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 2 }}
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}
   >{props.children}</Tab>;
 }
 
@@ -144,7 +171,7 @@ export function Segment(props: { label: string; testID?: string; selected: boole
     pressedStyle={{ backgroundColor: color("card") }}
     hoverStyle={{ backgroundColor: props.selected ? color("card") : color("wash-hover") }}
     activeStyle={{ backgroundColor: color("secondary") }}
-    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 2 }}
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}
   >
     <Text class="text-sm text-muted-foreground group-aria-pressed:text-primary group-aria-pressed:font-semibold">{props.label}</Text>
   </Toggle>;
@@ -187,7 +214,7 @@ export function PressRow(props: { label: string; onPress: () => void; children?:
     style={{ cursor: "default" }}
     hoverStyle={{ backgroundColor: color("muted") }}
     activeStyle={{ backgroundColor: color("secondary") }}
-    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 2 }}
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}
     onPress={props.onPress}
   >{props.children}</BaseButton>;
 }
