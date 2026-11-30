@@ -1,3 +1,4 @@
+import { DockIcon } from "lexicon-native";
 import { batch, computed, setColorScheme, signal } from "nsh";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { lookup, normalize, pronounce, search, type Accent, type Entry, type Variant } from "./dictionary";
@@ -29,9 +30,14 @@ export function createDictionaryState() {
   let suggestionVersion = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
 
+  function applyDockIcon(icon: SidebarIcon) {
+    void DockIcon.set(icon).catch((error) => console.warn("Unable to update Dock icon", error));
+  }
+
   const ready = readUserData().then((stored) => {
     data.set(stored);
     setColorScheme(stored.theme);
+    applyDockIcon(stored.sidebarIcon);
   }).catch((error) => {
     console.warn(error);
     storageError.set(true);
@@ -158,7 +164,10 @@ export function createDictionaryState() {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
     term, entries, selected, selectEntry, selectedSense, entry, loading, failed, variant, data, storageError,
     speaking, speechError, speak, toggleFavorite, language, label, theme,
-    setSidebarIcon: (sidebarIcon: SidebarIcon) => void changeData((current) => ({ ...current, sidebarIcon })),
+    setSidebarIcon: (sidebarIcon: SidebarIcon) => void changeData((current) => {
+      applyDockIcon(sidebarIcon);
+      return { ...current, sidebarIcon };
+    }),
     setVariant: (variant: Variant) => void changeData((current) => ({ ...current, variant })),
     setLanguage: (interfaceLanguage: InterfaceLanguage) => void changeData((current) => ({ ...current, interfaceLanguage })),
     setTheme: (next: Appearance) => {

@@ -62,8 +62,8 @@ export const copy = {
   favoritesEmpty: { en: "Words you favorite appear here.", zh: "收藏的词会显示在这里。", hant: "收藏的單字會顯示在這裡。" },
   settingsTitle: { en: "Settings", zh: "设置", hant: "設定" },
 
-  sidebarIcon: { en: "Sidebar icon", zh: "侧栏图标", hant: "側欄圖示" },
-  sidebarIconNote: { en: "Choose the icon shown in the sidebar.", zh: "选择侧栏顶部显示的图标。", hant: "選擇側欄頂部顯示的圖示。" },
+  sidebarIcon: { en: "App icon", zh: "应用图标", hant: "應用程式圖示" },
+  sidebarIconNote: { en: "Choose the sidebar icon. On macOS, it also appears in the Dock while the app is open.", zh: "选择侧栏图标；在 macOS 上也会更改运行时的 Dock 图标。", hant: "選擇側欄圖示；在 macOS 上也會更改執行時的 Dock 圖示。" },
   iconOrange: { en: "Orange cat", zh: "橘猫", hant: "橘貓" },
   iconGray: { en: "Gray cat", zh: "灰猫", hant: "灰貓" },
   iconSiamese: { en: "Siamese cat", zh: "暹罗猫", hant: "暹羅貓" },

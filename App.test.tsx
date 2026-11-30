@@ -1,12 +1,14 @@
 import { expect, open, test } from "nsh/test";
 
-const desktop = { platform: "macos", width: 1180, height: 800 } as const;
+const desktop = { platform: "macos", width: 1180, height: 800,
+  modules: { "lexicon-native": { "DockIcon.set": () => {} } },
+} as const;
 
 test("looks up real entries, examples and relations offline", async () => {
   const spoken: string[][] = [];
   const app = await open("./App.tsx", {
     ...desktop,
-    modules: { "lexicon-native": { "Speech.speak": (word: string, accent: string) => { spoken.push([word, accent]); } } },
+    modules: { "lexicon-native": { "DockIcon.set": () => {}, "Speech.speak": (word: string, accent: string) => { spoken.push([word, accent]); } } },
   });
   await app.setNetworkState({ kind: "none" });
   await app.waitFor("text:resilient");
@@ -233,15 +235,20 @@ test("starts with the saved theme and interface language", async () => {
 });
 
 test("persists the selected sidebar icon", async () => {
-  const app = await open("./App.tsx", desktop);
+  const icons: string[] = [];
+  const app = await open("./App.tsx", { ...desktop, modules: { "lexicon-native": { "DockIcon.set": (icon: string) => { icons.push(icon); } } } });
   await app.waitFor("text:resilient");
   await app.press("id:nav-settings");
   await app.press("id:sidebar-icon-gray");
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").sidebarIcon === "gray");
+  expect(icons).toEqual(["orange", "gray"]);
   const stored = app.storage()["lexicon.user.v2"];
-  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": stored } });
+  const restoredIcons: string[] = [];
+  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": stored },
+    modules: { "lexicon-native": { "DockIcon.set": (icon: string) => { restoredIcons.push(icon); } } } });
   await reopened.waitFor("text:resilient");
   await reopened.press("id:nav-settings");
+  expect(restoredIcons).toEqual(["gray"]);
   expect(reopened.viewStyle("id:sidebar-icon-gray")!.backgroundColor).toBe("#e7eeffff");
   expect(reopened.viewStyle("id:sidebar-icon-orange")!.backgroundColor).toBe("#fdfdffff");
 });

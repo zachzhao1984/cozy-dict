@@ -5,7 +5,7 @@ mod speech;
 
 #[native_module("lexicon-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>();
 }
 
 /// Read-only queries against the bundled dictionary.
@@ -26,6 +26,47 @@ impl Dictionary {
         blocking(move || dictionary::lookup(&query))
             .await
             .map_err(|error| error.to_string())?
+    }
+}
+
+/// Updates the running application's Dock icon on macOS.
+#[module]
+pub struct DockIcon;
+
+#[module]
+impl DockIcon {
+    /// Applies a bundled icon to the running application on macOS.
+    pub async fn set(name: String) -> Result<(), String> {
+        #[cfg(target_os = "macos")]
+        {
+            let bytes: &'static [u8] = match name.as_str() {
+                "orange" => include_bytes!("../../../assets/app-icon.png"),
+                "gray" => include_bytes!("../../../assets/icons/gray.png"),
+                "siamese" => include_bytes!("../../../assets/icons/siamese.png"),
+                "white" => include_bytes!("../../../assets/icons/white.png"),
+                _ => return Err("Unknown Dock icon".into()),
+            };
+            run_on_main_thread(move || {
+                use objc2::{MainThreadMarker, rc::autoreleasepool};
+                use objc2_app_kit::{NSApplication, NSImage};
+                use objc2_foundation::NSData;
+                use objc2::AnyThread;
+
+                autoreleasepool(|_| {
+                    let mtm = MainThreadMarker::new().ok_or("Dock icon must be set on the main thread")?;
+                    let data = NSData::with_bytes(bytes);
+                    let image = NSImage::initWithData(NSImage::alloc(), &data).ok_or("Unable to decode Dock icon")?;
+                    // AppKit requires the main thread, checked above. The application retains the image.
+                    unsafe { NSApplication::sharedApplication(mtm).setApplicationIconImage(Some(&image)); }
+                    Ok::<(), &str>(())
+                })
+            }).await.map_err(|error| error.to_string())?.map_err(str::to_owned)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = name;
+            Ok(())
+        }
     }
 }
 
