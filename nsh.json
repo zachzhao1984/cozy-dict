@@ -5,16 +5,35 @@
   "build": 1,
   "window": {
     "title": "Lexicon",
-    "defaultSize": { "width": 1180, "height": 800 },
-    "minSize": { "width": 780, "height": 520 }
+    "defaultSize": {
+      "width": 1180,
+      "height": 800
+    },
+    "minSize": {
+      "width": 780,
+      "height": 520
+    },
+    "titleBar": {
+      "style": "hidden",
+      "height": 52
+    }
   },
-  "application": { "quitMode": "lastWindowClosed" },
+  "application": {
+    "quitMode": "lastWindowClosed"
+  },
   "singleInstance": true,
+  "theme": "theme.json",
   "capabilities": {
     "application": true,
-    "openUrl": { "schemes": ["https"] }
+    "openUrl": {
+      "schemes": [
+        "https"
+      ]
+    }
   },
   "dependencies": {
-    "lexicon-native": { "path": "ext/lexicon-native" }
+    "lexicon-native": {
+      "path": "ext/lexicon-native"
+    }
   }
 }

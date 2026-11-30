@@ -1,6 +1,7 @@
-import { batch, computed, signal } from "nsh";
+import { batch, computed, setColorScheme, signal } from "nsh";
+import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { lookup, normalize, pronounce, search, type Accent, type Entry, type Variant } from "./dictionary";
-import { defaults, readUserData, saveUserData, toggleSavedEntry, type UserData } from "./user-data";
+import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type UserData } from "./user-data";
 
 export type Page = "search" | "history" | "favorites" | "settings";
 
@@ -20,11 +21,17 @@ export function createDictionaryState() {
   const speechError = signal(false);
   const entry = computed(() => entries()[selected()] ?? null);
   const variant = computed(() => data().variant);
+  const language = computed(() => data().interfaceLanguage);
+  const theme = computed(() => data().theme);
+  const label = (key: TextKey) => text(key, language());
   let lookupVersion = 0;
   let suggestionVersion = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const ready = readUserData().then((stored) => data.set(stored)).catch((error) => {
+  const ready = readUserData().then((stored) => {
+    data.set(stored);
+    setColorScheme(stored.theme);
+  }).catch((error) => {
     console.warn(error);
     storageError.set(true);
   });
@@ -149,10 +156,15 @@ export function createDictionaryState() {
   return {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
     term, entries, selected, selectEntry, selectedSense, entry, loading, failed, variant, data, storageError,
-    speaking, speechError, speak, toggleFavorite,
+    speaking, speechError, speak, toggleFavorite, language, label, theme,
     setVariant: (variant: Variant) => void changeData((current) => ({ ...current, variant })),
+    setLanguage: (interfaceLanguage: InterfaceLanguage) => void changeData((current) => ({ ...current, interfaceLanguage })),
+    setTheme: (next: Appearance) => {
+      setColorScheme(next);
+      void changeData((current) => ({ ...current, theme: next }));
+    },
   };
 }
 
 export type DictionaryState = ReturnType<typeof createDictionaryState>;
-export type Label = (simplified: string, traditional?: string) => string;
+export type Label = (key: TextKey) => string;

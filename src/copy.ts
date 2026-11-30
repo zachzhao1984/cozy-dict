@@ -1,0 +1,142 @@
+/** The languages the interface is written in; definitions have their own two-language setting. */
+export type InterfaceLanguage = "en" | "zh" | "hant";
+
+type Copy = { en: string; zh: string; hant: string };
+
+/**
+ * Every word the interface writes, in the three interface languages. Nothing else in the app
+ * holds a user-facing string, so a missing translation is a type error.
+ */
+export const copy = {
+  navSearch: { en: "Search", zh: "查词", hant: "查詞" },
+  navHistory: { en: "History", zh: "历史记录", hant: "查詢記錄" },
+  navFavorites: { en: "Favorites", zh: "收藏", hant: "收藏" },
+  navSettings: { en: "Settings", zh: "设置", hant: "設定" },
+  offlineDictionary: { en: "Offline dictionary", zh: "离线英汉词典", hant: "離線英漢詞典" },
+  storageError: {
+    en: "Local records couldn't be read or saved.",
+    zh: "本地记录读取或保存失败。",
+    hant: "本機記錄讀取或儲存失敗。",
+  },
+
+  searchLabel: { en: "Search for an English word or phrase", zh: "搜索英文单词或短语", hant: "搜尋英文單字或片語" },
+  searchPlaceholder: { en: "Search a word or phrase", zh: "输入英文单词或短语", hant: "輸入英文單字或片語" },
+  clearSearch: { en: "Clear search", zh: "清空搜索", hant: "清空搜尋" },
+  submitSearch: { en: "Search", zh: "查词", hant: "查詞" },
+  loadingDictionary: { en: "Reading the dictionary…", zh: "正在读取词典…", hant: "正在讀取詞典…" },
+  loadFailed: { en: "The dictionary couldn't be read.", zh: "词典读取失败。", hant: "詞典讀取失敗。" },
+  retry: { en: "Retry", zh: "重试", hant: "重試" },
+
+  meanings: { en: "Meanings", zh: "词义", hant: "詞義" },
+  definition: { en: "Definition", zh: "中英释义", hant: "中英釋義" },
+  examples: { en: "Examples", zh: "双语例句", hant: "雙語例句" },
+  synonyms: { en: "Synonyms", zh: "同近义词", hant: "同近義詞" },
+  antonyms: { en: "Antonyms", zh: "反义词", hant: "反義詞" },
+  notRecorded: { en: "Not recorded", zh: "暂无收录", hant: "暫無收錄" },
+  phraseBlock: { en: "Phrases", zh: "短语", hant: "片語" },
+  collocationBlock: { en: "Collocations", zh: "搭配", hant: "搭配" },
+  properNameBlock: { en: "Proper names", zh: "专有名词", hant: "專有名詞" },
+  similarSpelling: { en: "Similar spelling", zh: "拼写相近", hant: "拼寫相近" },
+  favorite: { en: "Favorite", zh: "收藏", hant: "收藏" },
+  favorited: { en: "Favorited", zh: "已收藏", hant: "已收藏" },
+  playing: { en: "Playing…", zh: "播放中", hant: "播放中" },
+  pronounce: { en: "Pronounce", zh: "发音", hant: "發音" },
+  us: { en: "US", zh: "美", hant: "美" },
+  uk: { en: "UK", zh: "英", hant: "英" },
+  speechError: {
+    en: "Playback failed. Check that an English voice is installed.",
+    zh: "发音失败。请检查系统是否安装了对应的英语语音。",
+    hant: "發音失敗。請檢查系統是否安裝了對應的英語語音。",
+  },
+  emptyEntry: { en: "No definition for this entry yet.", zh: "该词条暂无释义。", hant: "這個詞條暫無釋義。" },
+
+  layerCore: { en: "Main entry", zh: "主词典", hant: "主詞典" },
+  layerInflection: { en: "Inflected form", zh: "词形还原", hant: "詞形還原" },
+  layerPhrase: { en: "Phrase", zh: "短语", hant: "片語" },
+  layerProper: { en: "Proper name", zh: "专名", hant: "專名" },
+  layerCollocation: { en: "Collocation", zh: "搭配", hant: "搭配" },
+  layerGloss: { en: "Gloss", zh: "简释", hant: "簡釋" },
+
+  historyTitle: { en: "History", zh: "历史记录", hant: "查詢記錄" },
+  historyEmpty: { en: "Words you look up appear here.", zh: "查过的词会显示在这里。", hant: "查過的單字會顯示在這裡。" },
+  favoritesTitle: { en: "Favorites", zh: "收藏", hant: "收藏" },
+  favoritesEmpty: { en: "Words you favorite appear here.", zh: "收藏的词会显示在这里。", hant: "收藏的單字會顯示在這裡。" },
+  settingsTitle: { en: "Settings", zh: "设置", hant: "設定" },
+
+  theme: { en: "Theme", zh: "主题", hant: "主題" },
+  themeNote: { en: "Follows the system until you choose an appearance.", zh: "选择固定外观，或跟随系统。", hant: "選擇固定外觀，或跟隨系統。" },
+  themeLight: { en: "Light", zh: "明色", hant: "明色" },
+  themeDark: { en: "Dark", zh: "暗色", hant: "暗色" },
+  themeSystem: { en: "System", zh: "系统", hant: "跟隨系統" },
+  interfaceLanguage: { en: "Interface language", zh: "界面语言", hant: "介面語言" },
+  interfaceNote: { en: "Changes the app's labels and controls.", zh: "改变应用内的标签和控件文字。", hant: "改變應用內的標籤和控件文字。" },
+  definitionsLanguage: { en: "Definition and example language", zh: "释义和例句语言", hant: "釋義和例句語言" },
+  definitionsNote: {
+    en: "Applies to definitions, examples and their translations.",
+    zh: "适用于释义、例句及其译文。",
+    hant: "適用於釋義、例句及其譯文。",
+  },
+  pronunciation: { en: "Pronunciation", zh: "发音", hant: "發音" },
+  pronunciationNote: {
+    en: "Uses the system's English voice. Press a pronunciation chip to hear the US or UK form.",
+    zh: "使用本机英语语音。点击词条的音标按钮可播放美式或英式发音。",
+    hant: "使用本機英語語音。點擊詞條的音標按鈕可播放美式或英式發音。",
+  },
+  dictionaryData: { en: "Dictionary data", zh: "词典数据", hant: "詞典資料" },
+  source: { en: "Source", zh: "数据来源", hant: "資料來源" },
+  license: { en: "License", zh: "数据许可", hant: "資料授權" },
+} satisfies Record<string, Copy>;
+
+export type TextKey = keyof typeof copy;
+
+/** The words of a part of speech, by the dictionary's abbreviation. */
+export const partsOfSpeech = {
+  n: { en: "noun", zh: "名词", hant: "名詞" },
+  v: { en: "verb", zh: "动词", hant: "動詞" },
+  adj: { en: "adjective", zh: "形容词", hant: "形容詞" },
+  adv: { en: "adverb", zh: "副词", hant: "副詞" },
+  prep: { en: "preposition", zh: "介词", hant: "介詞" },
+  pron: { en: "pronoun", zh: "代词", hant: "代詞" },
+  conj: { en: "conjunction", zh: "连词", hant: "連詞" },
+  num: { en: "numeral", zh: "数词", hant: "數詞" },
+  art: { en: "article", zh: "冠词", hant: "冠詞" },
+  int: { en: "interjection", zh: "感叹词", hant: "感歎詞" },
+  aux: { en: "auxiliary", zh: "助动词", hant: "助動詞" },
+  abbr: { en: "abbreviation", zh: "缩写", hant: "縮寫" },
+  prefix: { en: "prefix", zh: "前缀", hant: "前綴" },
+  suffix: { en: "suffix", zh: "后缀", hant: "後綴" },
+  phrase: { en: "phrase", zh: "短语", hant: "片語" },
+} satisfies Record<string, Copy>;
+
+/** A part of speech in the interface language, named by the dictionary's abbreviation. */
+export function partOfSpeech(abbreviation: string, language: InterfaceLanguage): string {
+  const key = abbreviation.replace(/\.$/, "").toLowerCase();
+  const name = (partsOfSpeech as Record<string, Copy>)[key];
+  return name ? name[language] : abbreviation;
+}
+
+/** Copy that names the word being looked up. */
+export const sentences = {
+  notFound: {
+    en: (term: string) => `No entry for “${term}”. Try another spelling or a suggestion above.`,
+    zh: (term: string) => `未找到「${term}」。试试其他拼写或上方的搜索候选。`,
+    hant: (term: string) => `找不到「${term}」。試試其他拼法或上方的搜尋建議。`,
+  },
+  baseForm: {
+    en: (term: string) => `Base form of “${term}”`,
+    zh: (term: string) => `「${term}」的原形`,
+    hant: (term: string) => `「${term}」的原形`,
+  },
+} satisfies Record<string, Record<InterfaceLanguage, (term: string) => string>>;
+
+export type SentenceKey = keyof typeof sentences;
+
+/** The words of one interface language, by key. */
+export function text(key: TextKey, language: InterfaceLanguage): string {
+  return copy[key][language];
+}
+
+/** Copy that names the word being looked up, in one interface language. */
+export function sentence(key: SentenceKey, term: string, language: InterfaceLanguage): string {
+  return sentences[key][language](term);
+}

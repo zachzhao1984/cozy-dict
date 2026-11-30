@@ -1,148 +1,222 @@
-import { Scroll, Text, View } from "nsh";
-import { translate, type Accent, type Entry, type Sense } from "./dictionary";
+import { Scroll, Text, token, View } from "nsh";
+import { partOfSpeech, sentence } from "./copy";
+import { translate, type Accent, type Entry, type RelatedEntry, type Sense, type Variant } from "./dictionary";
 import type { DictionaryState, Label } from "./state";
-import { Action, Heading, Note, Rule, colors, serif } from "./ui";
+import { Button, Label as FieldLabel, Note, PressRow, Section, Surface, TabBar, TabItem } from "./ui";
 
 type DetailProps = { entry: Entry; state: DictionaryState; label: Label };
 
-function layerName(layer: Entry["layer"], t: Label): string {
-  switch (layer) {
-    case "core": return t("主词典", "主詞典");
-    case "inflection": return t("词形还原", "詞形還原");
-    case "phrase": return t("短语", "片語");
-    case "proper": return t("专名", "專名");
-    case "collocation": return t("搭配");
-    case "gloss": return t("简释", "簡釋");
+const layerKeys = {
+  core: "layerCore",
+  inflection: "layerInflection",
+  phrase: "layerPhrase",
+  proper: "layerProper",
+  collocation: "layerCollocation",
+  gloss: "layerGloss",
+} as const;
+
+/** A tab's short name: the first one or two glosses of the sense, in the definition language. */
+function senseName(sense: Sense, variant: Variant): string {
+  const zh = translate(sense, variant);
+  if (zh) {
+    const name = zh.split(/[,，、;；]/).map((part) => part.trim()).filter(Boolean).slice(0, 2).join("、");
+    return name.length > 14 ? `${name.slice(0, 13)}…` : name;
   }
+  const en = sense.en ?? "";
+  return en.length > 28 ? `${en.slice(0, 27)}…` : en;
 }
 
-function SpeechButton(props: DetailProps & { accent: Accent; ipa?: string | null }) {
+/** A sentence of the entry's examples, its headword emphasized the way the entry is. */
+function Sentence(props: { text: string; word: string }) {
+  const pieces = () => {
+    const needle = props.word.toLowerCase();
+    const haystack = props.text.toLowerCase();
+    if (!needle) return [{ text: props.text, hit: false }];
+    const pieces: { text: string; hit: boolean }[] = [];
+    let from = 0;
+    for (let at = haystack.indexOf(needle); at >= 0; at = haystack.indexOf(needle, from)) {
+      if (at > from) pieces.push({ text: props.text.slice(from, at), hit: false });
+      pieces.push({ text: props.text.slice(at, at + needle.length), hit: true });
+      from = at + needle.length;
+    }
+    if (from < props.text.length) pieces.push({ text: props.text.slice(from), hit: false });
+    return pieces;
+  };
+  return <Text class="text-lg leading-7" style={{ color: token("foreground") }}>
+    {pieces().map((piece) => piece.hit
+      ? <Text class="font-bold" style={{ color: token("primary") }}>{piece.text}</Text>
+      : piece.text)}
+  </Text>;
+}
+
+function SpeechChip(props: DetailProps & { accent: Accent; ipa?: string | null }) {
   const { state, label: t } = props;
   const caption = () => props.ipa
-    ? `${props.accent === "en-US" ? t("美") : t("英")} /${props.ipa}/`
-    : t("发音", "發音");
-  return <Action
+    ? `${t(props.accent === "en-US" ? "us" : "uk")} /${props.ipa}/`
+    : t("pronounce");
+  return <Button
     testID={`speak-${props.accent}`}
-    label={state.speaking() === props.accent ? t("播放中") : caption()}
-    icon="volume"
-    tone="chip"
+    icon="sound"
+    variant="chip"
+    label={state.speaking() === props.accent ? t("playing") : caption()}
     disabled={state.speaking() !== null}
     onPress={() => void state.speak(props.entry.word, props.accent)}
   />;
 }
 
-function EntryTitle(props: DetailProps) {
+function EntryHead(props: DetailProps) {
   const { state, label: t } = props;
   const favorite = () => state.data().favorites.some(({ id }) => id === props.entry.id);
-  return <View class="gap-4">
-    <View class="flex-row flex-wrap items-start justify-between gap-x-4 gap-y-2">
-      <Text testID="entry-title" role="header" class="max-w-full shrink text-[54px] leading-[63px] font-semibold"
-        style={{ color: colors.ink, fontFamily: serif }}>{props.entry.word}</Text>
-      <Action
-        class="mt-3"
+  return <View class="gap-1">
+    <Text testID="entry-title" role="header" class="min-w-0 text-7xl font-bold tracking-tighter"
+      style={{ color: token("foreground") }}>{props.entry.word}</Text>
+    {props.entry.layer === "inflection" && <Note text={sentence("baseForm", state.term(), state.language())} />}
+    <View class="mt-2 flex-row flex-wrap items-center gap-2">
+      {(props.entry.ipaUs || !props.entry.ipaUk) && <SpeechChip {...props} accent="en-US" ipa={props.entry.ipaUs} />}
+      {props.entry.ipaUk && <SpeechChip {...props} accent="en-GB" ipa={props.entry.ipaUk} />}
+      <Button
         testID="favorite-word"
-        label={favorite() ? t("已收藏") : t("收藏")}
-        icon={favorite() ? "check" : "bookmark"}
-        tone={favorite() ? "chip" : "quiet"}
+        class="transition-colors duration-150 motion-reduce:transition-none"
+        variant={favorite() ? "chip" : "secondary"}
         selected={favorite()}
+        icon="heart"
+        label={favorite() ? t("favorited") : t("favorite")}
         onPress={state.toggleFavorite}
       />
     </View>
-    {props.entry.layer === "inflection" &&
-      <Note text={`「${state.term()}」${t("的原形")}`} />}
-    <View class="flex-row flex-wrap items-center gap-2">
-      {(props.entry.ipaUs || !props.entry.ipaUk) && <SpeechButton {...props} accent="en-US" ipa={props.entry.ipaUs} />}
-      {props.entry.ipaUk && <SpeechButton {...props} accent="en-GB" ipa={props.entry.ipaUk} />}
-    </View>
-    {state.speechError() && <Note warning text={t("发音失败。请检查系统是否安装了对应的英语语音。", "發音失敗。請檢查系統是否安裝了對應的英語語音。")} />}
+    {state.speechError() && <Note warning class="mt-1" text={t("speechError")} />}
   </View>;
 }
 
-function Related(props: { words: string[]; label: string; open: (word: string) => void }) {
-  return <View class="gap-2">
-    <Text class="text-xs font-medium" style={{ color: colors.muted }}>{props.label}</Text>
-    <View class="flex-row flex-wrap gap-2">
-      {props.words.map((word) =>
-        <Action label={word} tone="chip" onPress={() => props.open(word)} />)}
-    </View>
+function SenseTabs(props: DetailProps) {
+  const { state, label: t } = props;
+  return <View class="mt-7">
+    <TabBar label={t("meanings")}>
+      {props.entry.senses.map((sense, index) => <TabItem
+        label={`${index + 1}. ${senseName(sense, state.variant())}`}
+        selected={state.selectedSense() === index}
+        onPress={() => state.selectedSense.set(index)}
+      >
+        <View class="min-w-0 flex-row items-baseline gap-1.5">
+          <Text class="w-3.5 shrink-0 text-xs tabular-nums" style={{ color: token("muted-foreground") }}>{index + 1}</Text>
+          <View class="min-w-0 flex-1 gap-0.5">
+            <Text class="min-w-0 text-base font-semibold group-selected:text-primary" style={{ color: token("foreground") }}>
+              {senseName(sense, state.variant())}
+            </Text>
+            {sense.pos && <Text class="text-xs" style={{ color: token("muted-foreground") }}>
+              {partOfSpeech(sense.pos, state.language())}
+            </Text>}
+          </View>
+        </View>
+      </TabItem>)}
+    </TabBar>
   </View>;
 }
 
-function SenseView(props: { sense: Sense; index: number; state: DictionaryState; label: Label }) {
+function RelationChips(props: { words: string[]; label: string; empty: string; open: (word: string) => void }) {
+  return <View class="min-w-0 flex-1 gap-2">
+    <FieldLabel text={props.label} />
+    {props.words.length > 0
+      ? <View class="flex-row flex-wrap gap-1.5">
+        {props.words.map((word) => <Button label={word} variant="chip" class="min-h-8 px-2.5" onPress={() => props.open(word)} />)}
+      </View>
+      : <Note text={props.empty} />}
+  </View>;
+}
+
+function SensePanel(props: DetailProps & { sense: Sense }) {
   const { state, label: t } = props;
   const chinese = () => translate(props.sense, state.variant());
-  return <View class="flex-row gap-4">
-    <Text class="mt-1 w-6 text-xs tabular-nums" style={{ color: colors.muted }}>
-      {String(props.index + 1).padStart(2, "0")}
-    </Text>
-    <View class="min-w-0 flex-1 gap-3" style={{ userSelect: "text" }}>
-      <View class="gap-1.5">
-        {Boolean(props.sense.pos) && <Text class="text-sm font-semibold" style={{ color: colors.accent }}>{props.sense.pos}</Text>}
-        {Boolean(props.sense.en) && <Text class="text-lg leading-7" style={{ color: colors.ink }}>{props.sense.en}</Text>}
-        {Boolean(chinese()) && <Text class="text-base leading-7" style={{ color: colors.muted }}>{chinese()}</Text>}
-      </View>
-      {props.sense.examples.length > 0 && <View class="gap-2 border-l-2 pl-4 py-1" style={{ borderColor: colors.focus }}>
-        <Text class="text-xs font-medium" style={{ color: colors.accent }}>{t("例句")}</Text>
-        {props.sense.examples.map((example) => <View class="gap-1">
-          <Text class="text-[15px] leading-6" style={{ color: colors.ink }}>{example.en}</Text>
-          {Boolean(translate(example, state.variant())) &&
-            <Text class="text-sm leading-6" style={{ color: colors.muted }}>{translate(example, state.variant())}</Text>}
-        </View>)}
-      </View>}
-      {props.sense.synonyms.length > 0 && <Related words={props.sense.synonyms} label={t("同义词", "同義詞")} open={state.openWord} />}
-      {props.sense.antonyms.length > 0 && <Related words={props.sense.antonyms} label={t("反义词", "反義詞")} open={state.openWord} />}
+  return <View class="gap-6 pt-6">
+    <View class="gap-1.5">
+      <FieldLabel text={t("definition")} />
+      {props.sense.en && <Text class="text-2xl font-semibold leading-8 tracking-tight" style={{ color: token("foreground") }}>{props.sense.en}</Text>}
+      {chinese() && <Text class="text-base leading-7" style={{ color: token("muted-foreground") }}>{chinese()}</Text>}
+    </View>
+    {props.sense.examples.length > 0 && <View class="gap-2">
+      <FieldLabel text={t("examples")} />
+      {props.sense.examples.map((example) => <Surface tone="wash" class="flex-row items-start gap-3 px-4 py-3.5">
+        <Text class="text-4xl font-bold leading-9" style={{ color: token("primary"), fontFamily: token("font-quote") }}>“</Text>
+        <View class="min-w-0 flex-1 gap-0.5">
+          <Sentence text={example.en} word={props.entry.word} />
+          {translate(example, state.variant()) &&
+            <Text class="text-base leading-6" style={{ color: token("muted-foreground") }}>{translate(example, state.variant())}</Text>}
+        </View>
+      </Surface>)}
+    </View>}
+    <View class="flex-col gap-5 border-t pt-4 md:flex-row md:gap-6" style={{ borderColor: token("border") }}>
+      <RelationChips words={props.sense.synonyms} label={t("synonyms")} empty={t("notRecorded")} open={state.openWord} />
+      <RelationChips words={props.sense.antonyms} label={t("antonyms")} empty={t("notRecorded")} open={state.openWord} />
     </View>
   </View>;
 }
 
-function EntryFacts(props: DetailProps) {
+function RelatedRow(props: { item: RelatedEntry; open: (word: string) => void; variant: Variant }) {
+  const chinese = () => translate(props.item, props.variant);
+  return <PressRow label={props.item.word} onPress={() => props.open(props.item.query)} class="gap-0">
+    <View class="min-w-0 gap-px">
+      <Text class="text-sm font-semibold" style={{ color: token("primary") }}>{props.item.word}</Text>
+      {chinese() && <Text class="text-xs leading-5" style={{ color: token("muted-foreground") }}>{chinese()}</Text>}
+    </View>
+  </PressRow>;
+}
+
+function RelatedBlock(props: {
+  title: string;
+  items: RelatedEntry[];
+  note?: string;
+  empty: string;
+  open: (word: string) => void;
+  variant: Variant;
+}) {
+  return <Surface class="min-w-44 flex-1 gap-1 px-3.5 py-3 lg:w-full lg:flex-none">
+    <View class="flex-row items-baseline justify-between gap-2">
+      <Section text={props.title} />
+      {props.note && <Text class="text-xs" style={{ color: token("muted-foreground") }}>{props.note}</Text>}
+    </View>
+    {props.items.length > 0
+      ? props.items.map((item, index) => <View class={index > 0 ? "border-t pt-1.5" : ""} style={{ borderColor: token("border") }}>
+        <RelatedRow item={item} open={props.open} variant={props.variant} />
+      </View>)
+      : <Text class="px-2 py-1 text-sm" style={{ color: token("muted-foreground") }}>{props.empty}</Text>}
+  </Surface>;
+}
+
+function RelatedSidebar(props: DetailProps) {
   const { state, label: t } = props;
-  return <View class="w-[198px] shrink-0 gap-4 self-start rounded-xl border p-4" style={{ backgroundColor: colors.aside, borderColor: colors.rule }}>
-    <Heading text={t("词条信息", "詞條資訊")} />
-    <View class="gap-2.5">
-      <Fact name={t("收录类型", "收錄類型")} value={layerName(props.entry.layer, t)} />
-      {props.entry.level && <Fact name={t("CEFR 估计", "CEFR 估計")} value={props.entry.level} />}
-      {props.entry.syllables && <Fact name={t("音节", "音節")} value={props.entry.syllables} />}
-    </View>
-    {props.entry.layer === "gloss" && <Note text={t("冷僻词简释，仅供参考。", "冷僻詞簡釋，僅供參考。")} />}
-    {props.entry.collocations.length > 0 && <>
-      <Rule />
-      <Heading text={t("常见搭配", "常見搭配")} />
-      <View class="gap-2">
-        {props.entry.collocations.map((item) => <View class="gap-0.5">
-          <Action label={item.word} class="self-start" onPress={() => void state.openWord(item.word)} />
-          <Text class="px-3 text-sm leading-5" style={{ color: colors.muted }}>{translate(item, state.variant())}</Text>
-        </View>)}
-      </View>
-    </>}
-  </View>;
-}
-
-function Fact(props: { name: string; value: string }) {
-  return <View class="flex-row flex-wrap justify-between gap-x-3 gap-y-1">
-    <Text class="text-sm" style={{ color: colors.muted }}>{props.name}</Text>
-    <Text class="text-sm font-medium" style={{ color: colors.ink }}>{props.value}</Text>
+  return <View testID="related-sidebar" class="flex-row flex-wrap gap-3 lg:w-60 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:pt-1">
+    <RelatedBlock title={t("phraseBlock")} items={props.entry.phrases} empty={t("notRecorded")}
+      open={state.openWord} variant={state.variant()} />
+    <RelatedBlock title={t("collocationBlock")} items={props.entry.collocations} empty={t("notRecorded")}
+      open={state.openWord} variant={state.variant()} />
+    <RelatedBlock title={t("properNameBlock")} items={props.entry.properNames} empty={t("notRecorded")}
+      note={t("similarSpelling")} open={state.openWord} variant={state.variant()} />
   </View>;
 }
 
 export function EntryView(props: DetailProps) {
   const { state, label: t } = props;
+  const sense = () => props.entry.senses[state.selectedSense()] ?? props.entry.senses[0];
   return <Scroll class="min-h-0 flex-1" testID="word-scroll">
-    <View class="mx-auto w-full max-w-[1100px] flex-row items-start gap-6 px-7 pt-6 pb-12">
-      <View class="min-w-0 flex-1 gap-6">
-        {state.entries().length > 1 && <View class="flex-row flex-wrap gap-2">
-          {state.entries().map((entry, index) => <Action
-            label={`${entry.word} (${layerName(entry.layer, t)})`}
-            tone="chip" selected={state.selected() === index} onPress={() => state.selected.set(index)} />)}
+    <View class="flex-col gap-6 px-6 pt-7 pb-12 lg:flex-row lg:items-start lg:gap-8 lg:px-8">
+      <View testID="entry-pane" class="min-w-0 flex-1">
+        {state.entries().length > 1 && <View class="mb-4 flex-row flex-wrap gap-2">
+          {state.entries().map((route, index) => <Button
+            label={`${route.word} (${t(layerKeys[route.layer])})`}
+            variant="chip"
+            selected={state.selected() === index}
+            onPress={() => state.selectEntry(index)}
+          />)}
         </View>}
-        <EntryTitle {...props} />
-        <Rule />
-        <Heading text={t("释义", "釋義")} />
+        <EntryHead {...props} />
         {props.entry.senses.length > 0
-          ? props.entry.senses.map((sense, index) => <SenseView sense={sense} index={index} state={state} label={t} />)
-          : <Note text={t("该词条暂无释义。", "這個詞條暫無釋義。")} />}
+          ? <>
+            <SenseTabs {...props} />
+            <SensePanel {...props} sense={sense()} />
+          </>
+          : <Note class="mt-6" text={t("emptyEntry")} />}
       </View>
-      <EntryFacts {...props} />
+      <RelatedSidebar {...props} />
     </View>
   </Scroll>;
 }

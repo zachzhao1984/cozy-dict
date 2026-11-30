@@ -16,7 +16,7 @@ test("looks up real entries, examples and relations offline", async () => {
   await app.waitFor("text:programs used by a computer");
   expect(app.texts()).toContain("软件, 软件程序");
   expect(app.texts()).toContain("You need to install new software on your computer.");
-  expect(app.texts()).toContain("同义词");
+  expect(app.texts()).toContain("同近义词");
   expect(app.texts()).toContain("反义词");
   await app.press("id:speak-en-US");
   await app.press("id:speak-en-GB");
@@ -80,8 +80,146 @@ test("loads legacy preferences, history and favorites and saves only supported d
   await app.waitUntil(() => Boolean(app.storage()["lexicon.user.v2"]));
   expect(JSON.parse(app.storage()["lexicon.user.v2"])).toEqual({
     variant: legacyData.variant,
+    interfaceLanguage: "hant",
+    theme: "system",
     history: ["heavy rain", "software"],
     favorites: legacyData.favorites,
   });
   expect(app.storage()["lexicon.user.v1"]).toBe(legacyJson);
+});
+
+test("switches senses and shows the related blocks", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:resilient");
+  await app.type("id:search-input", "bloom");
+  await app.submit("id:search-input");
+  await app.waitFor("text:a flower, or the time when flowers open");
+  expect(app.texts()).toContain("短语");
+  expect(app.texts()).toContain("in bloom");
+  expect(app.texts()).toContain("Bloomberg");
+  expect(app.texts()).toContain("搭配");
+  await app.press("label:3. 繁荣、兴旺");
+  await app.waitFor("text:to become healthy, happy or successful");
+  expect(app.shows("text:a flower, or the time when flowers open")).toBe(false);
+  expect(app.texts()).toContain("繁荣, 兴旺, 茁壮成长");
+  await app.press("label:1. 花、花朵");
+  await app.waitFor("text:a flower, or the time when flowers open");
+});
+
+test("lays out the sense controls, the favorite and the related blocks", async () => {
+  const app = await open("./App.tsx", { ...desktop, colorScheme: "light" });
+  await app.waitFor("text:resilient");
+  await app.type("id:search-input", "bloom");
+  await app.submit("id:search-input");
+  await app.waitFor("text:a flower, or the time when flowers open");
+
+  const sidebar = app.layout("id:sidebar")!;
+  const entry = app.layout("id:entry-pane")!;
+  const related = app.layout("id:related-sidebar")!;
+  const us = app.layout("id:speak-en-US")!;
+  const uk = app.layout("id:speak-en-GB")!;
+  const favorite = app.layout("id:favorite-word")!;
+
+  expect(sidebar.width).toBe(176);
+  expect(entry.x).toBeGreaterThan(sidebar.width);
+  // The search row is the title bar the app draws, and the brand clears its window controls.
+  expect(app.layout("id:search-input")!.y).toBeLessThan(12);
+  expect(app.layout("id:submit-search")!.y).toBeLessThan(12);
+  expect(app.layout("id:sidebar-brand")!.y).toBeGreaterThanOrEqual(52);
+  // The related blocks sit beside the entry, inside the same row.
+  expect(related.x).toBeGreaterThan(entry.x + entry.width - 1);
+  expect(Math.abs(related.y - entry.y)).toBeLessThan(2);
+  // The favorite sits on the pronunciation row, after both accents.
+  expect(Math.abs(favorite.y - us.y)).toBeLessThan(2);
+  expect(favorite.x).toBeGreaterThan(uk.x + uk.width);
+
+  const light = app.viewStyle("id:sidebar")!;
+  expect(light.backgroundColor).toBe("#f0f3fbff");
+  await app.setColorScheme("dark");
+  await app.waitFor("text:a flower, or the time when flowers open");
+  const dark = app.viewStyle("id:sidebar")!;
+  expect(dark.backgroundColor).toBe("#131a2bff");
+
+  // Below the layout's breakpoint the related blocks move under the entry.
+  await app.setViewport(820, 700);
+  const narrowEntry = app.layout("id:entry-pane")!;
+  const narrowRelated = app.layout("id:related-sidebar")!;
+  expect(narrowRelated.y).toBeGreaterThan(narrowEntry.y + narrowEntry.height - 1);
+  expect(narrowRelated.width).toBe(narrowEntry.width);
+});
+
+test("keeps the sense controls usable with reduced motion", async () => {
+  const app = await open("./App.tsx", { ...desktop, reducedMotion: true });
+  await app.waitFor("text:resilient");
+  await app.type("id:search-input", "left");
+  await app.submit("id:search-input");
+  await app.waitFor("text:on the side of the body where the heart is");
+  await app.press("label:2. 向左、往左");
+  await app.waitFor("text:towards the left side");
+  expect(app.texts()).toContain("向左, 往左");
+  expect(app.texts()).toContain("left wing");
+});
+
+test("applies the theme, the interface language and the definition language on their own", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:有韧性的, 适应力强的, 能迅速恢复的");
+  await app.press("id:nav-settings");
+
+  // Theme: fixed light, fixed dark, then the system's.
+  await app.press("id:theme-dark");
+  expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#131a2bff");
+  await app.press("id:theme-light");
+  expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#f0f3fbff");
+  await app.press("id:theme-system");
+  await app.setColorScheme("dark");
+  expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#131a2bff");
+  await app.setColorScheme("light");
+  expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#f0f3fbff");
+
+  // Interface language: the labels change, the definitions keep their own language.
+  await app.press("id:interface-en");
+  await app.waitFor("text:Interface language");
+  expect(app.texts()).toContain("Definition and example language");
+  expect(app.texts()).toContain("Dictionary data");
+  await app.press("id:nav-search");
+  await app.waitFor("text:有韧性的, 适应力强的, 能迅速恢复的");
+  expect(app.texts()).toContain("Definition");
+  expect(app.texts()).toContain("Examples");
+  expect(app.texts()).toContain("Not recorded");
+
+  // Definition language: only the definitions and examples follow it.
+  await app.press("id:nav-settings");
+  await app.press("id:traditional");
+  await app.press("id:nav-search");
+  await app.waitFor("text:有韌性的, 適應力強的, 能迅速恢復的");
+  expect(app.texts()).toContain("Definition");
+  await app.press("id:nav-settings");
+  await app.press("id:interface-hant");
+  await app.waitFor("text:釋義和例句語言");
+  expect(app.texts()).toContain("介面語言");
+
+  await app.waitUntil(() => Boolean(app.storage()["lexicon.user.v2"]));
+  const saved = JSON.parse(app.storage()["lexicon.user.v2"]);
+  expect(saved.interfaceLanguage).toBe("hant");
+  expect(saved.variant).toBe("traditional");
+  expect(saved.theme).toBe("system");
+});
+
+test("starts with the saved theme and interface language", async () => {
+  const app = await open("./App.tsx", {
+    ...desktop,
+    colorScheme: "light",
+    storage: {
+      "lexicon.user.v2": JSON.stringify({
+        variant: "simplified",
+        interfaceLanguage: "en",
+        theme: "dark",
+        history: [],
+        favorites: [],
+      }),
+    },
+  });
+  await app.waitFor("text:Offline dictionary");
+  expect(app.texts()).toContain("Search");
+  expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#131a2bff");
 });
