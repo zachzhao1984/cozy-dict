@@ -1,0 +1,265 @@
+use std::io::Cursor;
+use std::sync::Mutex;
+
+use rusqlite::{Connection, MAIN_DB, Row, params};
+use serde::Serialize;
+use zip::ZipArchive;
+
+const ARCHIVE: &[u8] = include_bytes!("../data/open-learner-dict-0.10.0-sqlite.zip");
+const DATABASE_SIZE: usize = 73_224_192;
+static DATABASE: Mutex<Option<Connection>> = Mutex::new(None);
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn open() -> Result<Connection> {
+    let mut archive = ZipArchive::new(Cursor::new(ARCHIVE))?;
+    let database = archive.by_name("open-learner-dict.sqlite")?;
+    if database.size() != DATABASE_SIZE as u64 {
+        return Err("Unexpected dictionary database size".into());
+    }
+    let mut db = Connection::open_in_memory()?;
+    db.deserialize_read_exact(MAIN_DB, database, DATABASE_SIZE, true)?;
+    Ok(db)
+}
+
+fn query<T: Serialize>(
+    run: impl FnOnce(&Connection) -> Result<T>,
+) -> std::result::Result<String, String> {
+    let result = || -> Result<String> {
+        let mut database = DATABASE
+            .lock()
+            .map_err(|_| "Dictionary connection unavailable")?;
+        if database.is_none() {
+            *database = Some(open()?);
+        }
+        let data = run(database.as_ref().expect("initialized connection"))?;
+        Ok(serde_json::to_string(&data)?)
+    };
+    result().map_err(|error| error.to_string())
+}
+
+pub fn search(key: &str) -> std::result::Result<String, String> {
+    if key.is_empty() || key.len() > 512 {
+        return Ok("[]".into());
+    }
+    query(|db| {
+        let mut statement = db.prepare_cached(
+            "SELECT DISTINCT key FROM lookup WHERE key >= ?1 AND key < ?2 ORDER BY key LIMIT 10",
+        )?;
+        let end = format!("{key}\u{10ffff}");
+        let rows = statement.query_map(params![key, end], |row| row.get::<_, String>(0))?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    })
+}
+
+pub fn lookup(key: &str) -> std::result::Result<String, String> {
+    if key.is_empty() || key.len() > 512 {
+        return Ok("[]".into());
+    }
+    query(|db| {
+        let mut statement = db.prepare_cached(
+            "SELECT DISTINCT layer, id FROM lookup WHERE key = ?1
+             ORDER BY CASE layer WHEN 'core' THEN 0 WHEN 'phrase' THEN 1 WHEN 'inflection' THEN 2
+                                 WHEN 'proper' THEN 3 WHEN 'collocation' THEN 4 ELSE 5 END, id",
+        )?;
+        let routes = statement.query_map([key], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        let mut entries = Vec::new();
+        for route in routes {
+            let (layer, id): (String, String) = route?;
+            entries.push(load_entry(db, layer, &id)?);
+        }
+        Ok(entries)
+    })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Entry {
+    id: String,
+    layer: String,
+    word: String,
+    ipa_us: Option<String>,
+    ipa_uk: Option<String>,
+    level: Option<String>,
+    syllables: Option<String>,
+    senses: Vec<Sense>,
+    phrases: Vec<RelatedEntry>,
+    collocations: Vec<RelatedEntry>,
+    proper_names: Vec<RelatedEntry>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Sense {
+    pos: Option<String>,
+    zh: Option<String>,
+    zh_hant: Option<String>,
+    en: Option<String>,
+    examples: Vec<Example>,
+    synonyms: Vec<String>,
+    antonyms: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Example {
+    en: String,
+    zh: Option<String>,
+    zh_hant: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RelatedEntry {
+    id: String,
+    query: String,
+    word: String,
+    zh: Option<String>,
+    zh_hant: Option<String>,
+}
+
+impl Sense {
+    fn read(row: &Row<'_>) -> rusqlite::Result<Self> {
+        Ok(Self {
+            pos: row.get(1)?,
+            zh: row.get(2)?,
+            zh_hant: row.get(3)?,
+            en: row.get(4)?,
+            examples: Vec::new(),
+            synonyms: Vec::new(),
+            antonyms: Vec::new(),
+        })
+    }
+}
+
+fn load_entry(db: &Connection, layer: String, id: &str) -> Result<Entry> {
+    let (head, senses) = match layer.as_str() {
+        "core" | "gloss" | "inflection" => (
+            "SELECT word, ipa_us, ipa_uk, level, syllables FROM entries WHERE id = ?1",
+            "SELECT sense_id, pos, zh, zh_hant, en_short FROM senses WHERE entry_id = ?1 ORDER BY idx",
+        ),
+        "phrase" => (
+            "SELECT phrase, NULL, NULL, NULL, NULL FROM phrases WHERE id = ?1",
+            "SELECT sense_id, NULL, zh, zh_hant, en_short FROM phrase_senses WHERE phrase_id = ?1 ORDER BY idx",
+        ),
+        "proper" => (
+            "SELECT COALESCE(display, word), NULL, NULL, NULL, NULL FROM proper WHERE id = ?1",
+            "SELECT NULL, type, zh, zh_hant, NULL FROM proper_names WHERE proper_id = ?1 ORDER BY idx",
+        ),
+        "collocation" => (
+            "SELECT collocation, NULL, NULL, NULL, NULL FROM collocations WHERE id = ?1",
+            "SELECT NULL, NULL, zh, zh_hant, NULL FROM collocations WHERE id = ?1",
+        ),
+        _ => return Err(format!("Unknown dictionary layer: {layer}").into()),
+    };
+    let mut entry = db.prepare_cached(head)?.query_row([id], |row| {
+        Ok(Entry {
+            id: id.into(),
+            word: row.get(0)?,
+            ipa_us: row.get(1)?,
+            ipa_uk: row.get(2)?,
+            level: row.get(3)?,
+            syllables: row.get(4)?,
+            layer,
+            senses: Vec::new(),
+            phrases: Vec::new(),
+            collocations: Vec::new(),
+            proper_names: Vec::new(),
+        })
+    })?;
+
+    let mut statement = db.prepare_cached(senses)?;
+    let mut rows = statement.query([id])?;
+    while let Some(row) = rows.next()? {
+        let mut sense = Sense::read(row)?;
+        if let Some(sense_id) = row.get::<_, Option<String>>(0)? {
+            load_examples_and_relations(db, &sense_id, &mut sense)?;
+        }
+        entry.senses.push(sense);
+    }
+    if matches!(entry.layer.as_str(), "core" | "gloss" | "inflection") {
+        load_sidebar(db, &mut entry)?;
+    }
+    Ok(entry)
+}
+
+fn load_sidebar(db: &Connection, entry: &mut Entry) -> rusqlite::Result<()> {
+    let word = entry.word.to_lowercase();
+    entry.phrases = related_entries(
+        db,
+        "SELECT p.id, p.phrase, p.phrase, s.zh, s.zh_hant FROM phrases p
+         JOIN phrase_senses s ON s.phrase_id = p.id AND s.idx = 1
+         WHERE instr(' ' || lower(p.phrase) || ' ', ' ' || ?1 || ' ') > 0
+         ORDER BY length(p.phrase), p.phrase LIMIT 4",
+        [&word],
+    )?;
+    entry.collocations = related_entries(
+        db,
+        "SELECT c.id, c.collocation, c.collocation, c.zh, c.zh_hant FROM collocation_headwords h
+         JOIN collocations c ON c.id = h.collocation_id WHERE h.headword = ?1
+         ORDER BY c.collocation LIMIT 4",
+        [&word],
+    )?;
+    // Very short words match too many unrelated names to make a useful list.
+    if word.chars().count() >= 3 {
+        let end = format!("{word}\u{10ffff}");
+        entry.proper_names = related_entries(
+            db,
+            "SELECT p.id, l.key, COALESCE(p.display, p.word), n.zh, n.zh_hant FROM lookup l
+             JOIN proper p ON p.id = l.id
+             JOIN proper_names n ON n.proper_id = p.id AND n.idx = 1
+             WHERE l.layer = 'proper' AND l.key >= ?1 AND l.key < ?2
+             ORDER BY l.key, p.id LIMIT 4",
+            [&word, &end],
+        )?;
+    }
+    Ok(())
+}
+
+fn related_entries(
+    db: &Connection,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> rusqlite::Result<Vec<RelatedEntry>> {
+    let mut statement = db.prepare_cached(sql)?;
+    let rows = statement.query_map(params, |row| {
+        Ok(RelatedEntry {
+            id: row.get(0)?,
+            query: row.get(1)?,
+            word: row.get(2)?,
+            zh: row.get(3)?,
+            zh_hant: row.get(4)?,
+        })
+    })?;
+    rows.collect()
+}
+
+fn load_examples_and_relations(
+    db: &Connection,
+    id: &str,
+    sense: &mut Sense,
+) -> rusqlite::Result<()> {
+    let mut examples =
+        db.prepare_cached("SELECT en, zh, zh_hant FROM examples WHERE sense_id = ?1 ORDER BY idx")?;
+    let rows = examples.query_map([id], |row| {
+        Ok(Example {
+            en: row.get(0)?,
+            zh: row.get(1)?,
+            zh_hant: row.get(2)?,
+        })
+    })?;
+    sense.examples = rows.collect::<rusqlite::Result<_>>()?;
+
+    let mut relations = db.prepare_cached(
+        "SELECT type, related FROM sense_relations WHERE sense_id = ?1 ORDER BY idx",
+    )?;
+    let mut rows = relations.query([id])?;
+    while let Some(row) = rows.next()? {
+        match row.get::<_, String>(0)?.as_str() {
+            "synonym" => sense.synonyms.push(row.get(1)?),
+            "antonym" => sense.antonyms.push(row.get(1)?),
+            _ => {}
+        }
+    }
+    Ok(())
+}

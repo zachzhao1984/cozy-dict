@@ -1,0 +1,20 @@
+{
+  "name": "Lexicon",
+  "id": "com.example.nshdict",
+  "version": "1.0.0",
+  "build": 1,
+  "window": {
+    "title": "Lexicon",
+    "defaultSize": { "width": 1180, "height": 800 },
+    "minSize": { "width": 780, "height": 520 }
+  },
+  "application": { "quitMode": "lastWindowClosed" },
+  "singleInstance": true,
+  "capabilities": {
+    "application": true,
+    "openUrl": { "schemes": ["https"] }
+  },
+  "dependencies": {
+    "lexicon-native": { "path": "ext/lexicon-native" }
+  }
+}

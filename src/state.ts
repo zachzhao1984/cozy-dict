@@ -1,0 +1,158 @@
+import { batch, computed, signal } from "nsh";
+import { lookup, normalize, pronounce, search, type Accent, type Entry, type Variant } from "./dictionary";
+import { defaults, readUserData, saveUserData, toggleSavedEntry, type UserData } from "./user-data";
+
+export type Page = "search" | "history" | "favorites" | "settings";
+
+export function createDictionaryState() {
+  const page = signal<Page>("search");
+  const input = signal("");
+  const term = signal("");
+  const suggestions = signal<string[]>([]);
+  const entries = signal<Entry[]>([]);
+  const selected = signal(0);
+  const selectedSense = signal(0);
+  const loading = signal(true);
+  const failed = signal(false);
+  const data = signal(defaults);
+  const storageError = signal(false);
+  const speaking = signal<Accent | null>(null);
+  const speechError = signal(false);
+  const entry = computed(() => entries()[selected()] ?? null);
+  const variant = computed(() => data().variant);
+  let lookupVersion = 0;
+  let suggestionVersion = 0;
+  let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const ready = readUserData().then((stored) => data.set(stored)).catch((error) => {
+    console.warn(error);
+    storageError.set(true);
+  });
+
+  async function changeData(change: (current: UserData) => UserData) {
+    await ready;
+    const next = change(data());
+    data.set(next);
+    try {
+      await saveUserData(next);
+      storageError.set(false);
+    } catch (error) {
+      console.warn(error);
+      storageError.set(true);
+    }
+  }
+
+  function clearSuggestions() {
+    ++suggestionVersion;
+    clearTimeout(suggestionTimer);
+    suggestions.set([]);
+  }
+
+  function changeInput(value: string) {
+    input.set(value);
+    clearSuggestions();
+    const key = normalize(value);
+    if (!key) return;
+    const version = suggestionVersion;
+    suggestionTimer = setTimeout(async () => {
+      try {
+        const matches = await search(key);
+        if (version === suggestionVersion) suggestions.set(matches);
+      } catch (error) {
+        console.warn(error);
+      }
+    }, 100);
+  }
+
+  async function openWord(value: string, entryId?: string, preview = false) {
+    const key = normalize(value);
+    if (!key) return;
+    const version = ++lookupVersion;
+    batch(() => {
+      clearSuggestions();
+      if (!preview) input.set(value.trim());
+      term.set(key);
+      page.set("search");
+      loading.set(true);
+      failed.set(false);
+      speechError.set(false);
+    });
+    try {
+      const matches = await lookup(key);
+      if (version !== lookupVersion) return;
+      batch(() => {
+        entries.set(matches);
+        selectEntry(Math.max(0, matches.findIndex(({ id }) => id === entryId)));
+        loading.set(false);
+      });
+      if (!preview && matches.length > 0) {
+        void changeData((current) => ({
+          ...current,
+          history: [key, ...current.history.filter((word) => word !== key)].slice(0, 100),
+        }));
+      } else if (matches.length === 0 && normalize(input()) === key) {
+        changeInput(input());
+      }
+    } catch (error) {
+      console.warn(error);
+      if (version !== lookupVersion) return;
+      batch(() => {
+        entries.set([]);
+        failed.set(true);
+        loading.set(false);
+      });
+    }
+  }
+
+  function selectEntry(index: number) {
+    batch(() => {
+      selected.set(index);
+      selectedSense.set(0);
+      speechError.set(false);
+    });
+  }
+
+  function navigate(destination: Page) {
+    clearSuggestions();
+    page.set(destination);
+  }
+
+  function toggleFavorite() {
+    const currentEntry = entry();
+    if (!currentEntry) return;
+    const query = term();
+    void changeData((current) => ({
+      ...current,
+      favorites: toggleSavedEntry(current.favorites, currentEntry, query),
+    }));
+  }
+
+  async function speak(text: string, accent: Accent) {
+    if (speaking()) return;
+    const version = lookupVersion;
+    batch(() => {
+      speechError.set(false);
+      speaking.set(accent);
+    });
+    try {
+      await pronounce(text, accent);
+    } catch (error) {
+      console.warn(error);
+      if (version === lookupVersion) speechError.set(true);
+    } finally {
+      speaking.set(null);
+    }
+  }
+
+  void openWord("resilient", undefined, true);
+
+  return {
+    page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
+    term, entries, selected, selectEntry, selectedSense, entry, loading, failed, variant, data, storageError,
+    speaking, speechError, speak, toggleFavorite,
+    setVariant: (variant: Variant) => void changeData((current) => ({ ...current, variant })),
+  };
+}
+
+export type DictionaryState = ReturnType<typeof createDictionaryState>;
+export type Label = (simplified: string, traditional?: string) => string;
