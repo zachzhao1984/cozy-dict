@@ -2,10 +2,10 @@
   "version": 2,
   "packages": [
     {
-      "name": "lexicon-native",
+      "name": "cozydict-native",
       "version": "0.1.0",
-      "path": "ext/lexicon-native",
-      "module": "lexicon-native"
+      "path": "ext/cozydict-native",
+      "module": "cozydict-native"
     },
     {
       "name": "nsh-icon",

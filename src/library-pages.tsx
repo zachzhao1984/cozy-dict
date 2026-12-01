@@ -1,4 +1,4 @@
-import { Selection } from "lexicon-native";
+import { Selection } from "cozydict-native";
 import { appInfo, openUrl, platform, Scroll, Text, token, View } from "nsh";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import type { JSX } from "nsh/jsx-runtime";
@@ -130,10 +130,10 @@ function Settings(props: PageProps) {
     <Rule />
     <View class="gap-2">
       <Section text={t("dictionaryData")} />
-      <Note text="open-learner-dict v0.10.0 · greypapl · CC BY-SA 4.0" />
+      <Note text="open-learner-dict v1.0.0 · greypapl · CC BY-SA 4.0" />
       <View class="flex-row flex-wrap gap-2">
         <Button variant="secondary" label={t("source")}
-          onPress={() => void openUrl("https://github.com/greypapl/open-learner-dict/releases/tag/v0.10.0")} />
+          onPress={() => void openUrl("https://github.com/greypapl/open-learner-dict/releases/tag/v1.0.0")} />
         <Button variant="secondary" label={t("license")}
           onPress={() => void openUrl("https://creativecommons.org/licenses/by-sa/4.0/")} />
       </View>

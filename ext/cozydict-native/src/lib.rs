@@ -4,7 +4,7 @@ mod dictionary;
 mod selection;
 mod speech;
 
-#[native_module("lexicon-native")]
+#[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
     registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>();
 }

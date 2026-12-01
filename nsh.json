@@ -37,8 +37,8 @@
     }
   },
   "dependencies": {
-    "lexicon-native": {
-      "path": "ext/lexicon-native"
+    "cozydict-native": {
+      "path": "ext/cozydict-native"
     },
     "nsh-icon": "^0.2.2",
     "nsh-icon-lucide": "^0.2.2"

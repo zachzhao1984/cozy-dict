@@ -1,4 +1,4 @@
-import { Selection } from "lexicon-native";
+import { Selection } from "cozydict-native";
 import { effect, Scroll, signal, Text, token, View } from "nsh";
 import { displays, Window } from "nsh/desktop";
 import { lookup, translate, type Entry } from "./dictionary";

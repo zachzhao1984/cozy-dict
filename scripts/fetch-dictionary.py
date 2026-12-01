@@ -8,12 +8,12 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-VERSION = "0.10.0"
+VERSION = "1.0.0"
 FILENAME = f"open-learner-dict-{VERSION}-sqlite.zip"
 URL = f"https://github.com/greypapl/open-learner-dict/releases/download/v{VERSION}/{FILENAME}"
-ARCHIVE_SHA256 = "45e259dc63cb8df59d77402293c0f5690c80074df4824dc22653a67a6833e05c"
-DATABASE_SHA256 = "fbce8629858e0f4b3bccaf4d6df63e9a73c1a73eb0086fa582686183f8c8fd50"
-DATA = Path(__file__).resolve().parents[1] / "ext" / "lexicon-native" / "data"
+ARCHIVE_SHA256 = "b7a22ea35e8e41177ae5831d3fca9d7a03621500c23d1c7414a64b31d05af45c"
+DATABASE_SHA256 = "ff27f5e08305f6dee8625dae5b71b017acdb5f92671d09988efefe509319afba"
+DATA = Path(__file__).resolve().parents[1] / "ext" / "cozydict-native" / "data"
 
 
 def archive_hash(path):

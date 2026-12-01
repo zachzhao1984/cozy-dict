@@ -1,14 +1,14 @@
 import { expect, open, test } from "nsh/test";
 
 const desktop = { platform: "macos", width: 1180, height: 800,
-  modules: { "lexicon-native": { "DockIcon.set": () => {} } },
+  modules: { "cozydict-native": { "DockIcon.set": () => {} } },
 } as const;
 
 test("looks up real entries, examples and relations offline", async () => {
   const spoken: string[][] = [];
   const app = await open("./App.tsx", {
     ...desktop,
-    modules: { "lexicon-native": { "DockIcon.set": () => {}, "Speech.speak": (word: string, accent: string) => { spoken.push([word, accent]); } } },
+    modules: { "cozydict-native": { "DockIcon.set": () => {}, "Speech.speak": (word: string, accent: string) => { spoken.push([word, accent]); } } },
   });
   await app.setNetworkState({ kind: "none" });
   await app.waitFor("text:resilient");
@@ -32,6 +32,16 @@ test("looks up real entries, examples and relations offline", async () => {
   await app.press("label:hardware");
   await app.waitFor("text:hardware");
   expect(app.value("id:search-input")).toBe("hardware");
+});
+
+test("looks up a phrase inflection and its new bilingual example", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:resilient");
+  await app.type("id:search-input", "looked after");
+  await app.submit("id:search-input");
+  await app.waitFor("text:to take care of");
+  expect(app.texts()).toContain("Could you look after my cat while I'm away this weekend?");
+  expect(app.texts()).toContain("这周末我不在，你能帮我照顾一下猫吗？");
 });
 
 test("shows multiple routes and reopens the selected entry from favorites", async () => {
@@ -238,7 +248,7 @@ test("starts with the saved theme and interface language", async () => {
 
 test("persists the selected sidebar icon", async () => {
   const icons: string[] = [];
-  const app = await open("./App.tsx", { ...desktop, modules: { "lexicon-native": { "DockIcon.set": (icon: string) => { icons.push(icon); } } } });
+  const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": { "DockIcon.set": (icon: string) => { icons.push(icon); } } } });
   await app.waitFor("text:resilient");
   await app.press("id:nav-settings");
   await app.press("id:sidebar-icon-gray");
@@ -247,7 +257,7 @@ test("persists the selected sidebar icon", async () => {
   const stored = app.storage()["lexicon.user.v2"];
   const restoredIcons: string[] = [];
   const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": stored },
-    modules: { "lexicon-native": { "DockIcon.set": (icon: string) => { restoredIcons.push(icon); } } } });
+    modules: { "cozydict-native": { "DockIcon.set": (icon: string) => { restoredIcons.push(icon); } } } });
   await reopened.waitFor("text:resilient");
   await reopened.press("id:nav-settings");
   expect(restoredIcons).toEqual(["gray"]);
@@ -257,7 +267,7 @@ test("persists the selected sidebar icon", async () => {
 
 test("does not read selected text without accessibility permission", async () => {
   let reads = 0;
-  const app = await open("./App.tsx", { ...desktop, modules: { "lexicon-native": {
+  const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
     "DockIcon.set": () => {}, "Selection.requestPermission": () => false,
     "Selection.trusted": () => false, "Selection.read": () => { reads++; return null; },
   } } });
@@ -272,7 +282,7 @@ test("does not read selected text without accessibility permission", async () =>
 
 test("looks up selected text without saving it to history", async () => {
   let selectionReads = 0;
-  const app = await open("./App.tsx", { ...desktop, modules: { "lexicon-native": {
+  const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
     "DockIcon.set": () => {},
     "Selection.requestPermission": () => true,
     "Selection.trusted": () => true,

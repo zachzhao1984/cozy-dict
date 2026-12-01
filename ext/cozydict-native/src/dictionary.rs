@@ -5,8 +5,8 @@ use rusqlite::{Connection, MAIN_DB, Row, params};
 use serde::Serialize;
 use zip::ZipArchive;
 
-const ARCHIVE: &[u8] = include_bytes!("../data/open-learner-dict-0.10.0-sqlite.zip");
-const DATABASE_SIZE: usize = 73_224_192;
+const ARCHIVE: &[u8] = include_bytes!("../data/open-learner-dict-1.0.0-sqlite.zip");
+const DATABASE_SIZE: usize = 77_574_144;
 static DATABASE: Mutex<Option<Connection>> = Mutex::new(None);
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;

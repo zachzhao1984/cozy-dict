@@ -1,4 +1,4 @@
-import { Dictionary, Speech } from "lexicon-native";
+import { Dictionary, Speech } from "cozydict-native";
 
 export type Variant = "simplified" | "traditional";
 export type Accent = "en-US" | "en-GB";

@@ -26,11 +26,11 @@ nsh run
 - `theme.json` 是设计令牌（`nsh.json` 的 `"theme"`）；`src/ui.tsx` 是应用自己的控件层，包住 `nsh/base`，页面只用它。`src/copy.ts` 保存全部界面文案的英文、简体、繁体三版。`DESIGN.md` 记录版式、动效清单和无障碍约定。
 - 图标来自 [Lucide](https://lucide.dev)（ISC 许可），经 [`nsh-icon`](https://github.com/huacnlee/nsh-icon) 引入：`nsh-icon` 负责绘制，`nsh-icon-lucide` 提供图标常量，只有实际 import 的图标进入包体。
 - `src/state.ts` 管理搜索请求、结果选择、发音状态和用户操作。`src/user-data.ts` 通过 nsh 本地存储保存简繁偏好、历史和收藏。
-- `ext/lexicon-native` 在后台线程查询只读 SQLite，并调用系统语音。首次查词时解压随应用分发的数据库到内存。启动和查词均可离线使用。
+- `ext/cozydict-native` 在后台线程查询只读 SQLite，并调用系统语音。首次查词时解压随应用分发的数据库到内存。启动和查词均可离线使用。
 
 ## 词典数据
 
-随应用分发的是 greypapl 的 [open-learner-dict v0.10.0 官方 SQLite 原包](https://github.com/greypapl/open-learner-dict/releases/tag/v0.10.0)，许可为 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原包与上游署名文件位于 `ext/lexicon-native/data/`。可以运行 `python3 scripts/fetch-dictionary.py` 校验或恢复原包，需要 Python 3.11 或更新版本。词库内容随上游覆盖范围提供，冷僻词简释、短语及专名可能缺少英文释义、例句、同义词或反义词。
+随应用分发的是 greypapl 的 [open-learner-dict v1.0.0 官方 SQLite 原包](https://github.com/greypapl/open-learner-dict/releases/tag/v1.0.0)，许可为 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原包与上游署名文件位于 `ext/cozydict-native/data/`。可以运行 `python3 scripts/fetch-dictionary.py` 校验或恢复原包，需要 Python 3.11 或更新版本。词库内容随上游覆盖范围提供，冷僻词简释、短语及专名可能缺少英文释义、例句、同义词或反义词。
 
-- 发布包 SHA-256 `45e259dc63cb8df59d77402293c0f5690c80074df4824dc22653a67a6833e05c`
-- SQLite SHA-256 `fbce8629858e0f4b3bccaf4d6df63e9a73c1a73eb0086fa582686183f8c8fd50`
+- 发布包 SHA-256 `b7a22ea35e8e41177ae5831d3fca9d7a03621500c23d1c7414a64b31d05af45c`
+- SQLite SHA-256 `ff27f5e08305f6dee8625dae5b71b017acdb5f92671d09988efefe509319afba`

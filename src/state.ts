@@ -1,4 +1,4 @@
-import { DockIcon } from "lexicon-native";
+import { DockIcon } from "cozydict-native";
 import { batch, computed, setColorScheme, signal } from "nsh";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { lookup, normalize, pronounce, search, type Accent, type Entry, type Variant } from "./dictionary";
