@@ -310,7 +310,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:resilient");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.0.0");
+  expect(app.texts()).toContain("Cozydict 1.0.1");
 });
 
 test("remembers whether the menu bar icon is visible", async () => {

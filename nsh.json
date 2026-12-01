@@ -1,9 +1,9 @@
 {
   "name": "Cozydict",
   "icon": "assets/app-icon.png",
-  "id": "com.example.nshdict",
-  "version": "1.0.0",
-  "build": 1,
+  "id": "io.github.zachzhao1984.cozydict",
+  "version": "1.0.1",
+  "build": 2,
   "updater": {
     "github": "zachzhao1984/cozy-dict"
   },
