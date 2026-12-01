@@ -19,6 +19,8 @@ export function createDictionaryState() {
   const failed = signal(false);
   const data = signal(defaults);
   const storageError = signal(false);
+  const selectionTrusted = signal(false);
+  const preferencesReady = signal(false);
   const speaking = signal<Accent | null>(null);
   const speechError = signal(false);
   const entry = computed(() => entries()[selected()] ?? null);
@@ -41,7 +43,7 @@ export function createDictionaryState() {
   }).catch((error) => {
     console.warn(error);
     storageError.set(true);
-  });
+  }).finally(() => preferencesReady.set(true));
 
   async function changeData(change: (current: UserData) => UserData) {
     await ready;
@@ -162,8 +164,10 @@ export function createDictionaryState() {
 
   return {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
-    term, entries, selected, selectEntry, selectedSense, entry, loading, failed, variant, data, storageError,
+    term, entries, selected, selectEntry, selectedSense, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
     speaking, speechError, speak, toggleFavorite, language, label, theme,
+    setSelectionLookup: (selectionLookup: boolean) => void changeData((current) => ({ ...current, selectionLookup })),
+    setMenuBarIcon: (showMenuBarIcon: boolean) => void changeData((current) => ({ ...current, showMenuBarIcon })),
     setSidebarIcon: (sidebarIcon: SidebarIcon) => void changeData((current) => {
       applyDockIcon(sidebarIcon);
       return { ...current, sidebarIcon };

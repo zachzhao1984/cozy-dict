@@ -68,8 +68,8 @@ function EntryHead(props: DetailProps) {
   const { state, label: t } = props;
   const favorite = () => state.data().favorites.some(({ id }) => id === props.entry.id);
   return <View class="gap-1">
-    <Text testID="entry-title" role="header" class="min-w-0 text-7xl font-bold tracking-tighter"
-      style={{ color: token("foreground") }}>{props.entry.word}</Text>
+    <Text testID="entry-title" role="header" class="min-w-0 text-6xl font-bold tracking-tighter"
+      style={{ color: token("foreground"), lineHeight: 76 }}>{props.entry.word}</Text>
     {props.entry.layer === "inflection" && <Note text={sentence("baseForm", state.term(), state.language())} />}
     <View class="mt-2 flex-row flex-wrap items-center gap-2">
       {(props.entry.ipaUs || !props.entry.ipaUk) && <SpeechChip {...props} accent="en-US" ipa={props.entry.ipaUs} />}

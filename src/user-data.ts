@@ -22,6 +22,8 @@ export interface UserData {
   interfaceLanguage: InterfaceLanguage;
   theme: Appearance;
   sidebarIcon: SidebarIcon;
+  showMenuBarIcon: boolean;
+  selectionLookup: boolean;
   history: string[];
   favorites: SavedEntry[];
 }
@@ -31,6 +33,8 @@ export const defaults: UserData = {
   interfaceLanguage: "zh",
   theme: "system",
   sidebarIcon: "orange",
+  showMenuBarIcon: true,
+  selectionLookup: false,
   history: [],
   favorites: [],
 };
@@ -51,6 +55,8 @@ export async function readUserData(): Promise<UserData> {
     interfaceLanguage: interfaceLanguages.includes(data.interfaceLanguage) ? data.interfaceLanguage : followedVariant,
     theme: appearances.includes(data.theme) ? data.theme : defaults.theme,
     sidebarIcon: isSidebarIcon(data.sidebarIcon) ? data.sidebarIcon : defaults.sidebarIcon,
+    showMenuBarIcon: typeof data.showMenuBarIcon === "boolean" ? data.showMenuBarIcon : defaults.showMenuBarIcon,
+    selectionLookup: typeof data.selectionLookup === "boolean" ? data.selectionLookup : defaults.selectionLookup,
     history: Array.isArray(data.history) ? data.history : defaults.history,
     favorites: Array.isArray(data.favorites) ? data.favorites : defaults.favorites,
   };

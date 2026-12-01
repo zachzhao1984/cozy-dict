@@ -26,6 +26,7 @@
   "theme": "theme.json",
   "capabilities": {
     "application": true,
+    "windows": { "kinds": ["panel"], "levels": ["normal", "floating"], "max": 2 },
     "openUrl": {
       "schemes": [
         "https"

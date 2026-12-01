@@ -1,4 +1,5 @@
-import { openUrl, Scroll, Text, token, View } from "nsh";
+import { Selection } from "lexicon-native";
+import { openUrl, platform, Scroll, Text, token, View } from "nsh";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
 import { Button, Icon, IconChoice, Note, PressRow, Rule, Section, Segment, Segmented } from "./ui";
@@ -43,6 +44,31 @@ function Settings(props: PageProps) {
   const { state, label: t } = props;
   return <PageBody>
     <PageTitle text={t("settingsTitle")} />
+    {platform.os === "macos" && <>
+      <View class="gap-3">
+        <Section text={t("selectionLookup")} />
+        <Note text={t("selectionNote")} />
+        <Segmented>
+          <Segment testID="selection-on" label={t("selectionEnable")} selected={state.data().selectionLookup}
+            onPress={() => { Selection.requestPermission(); state.setSelectionLookup(true); }} />
+          <Segment testID="selection-off" label={t("selectionDisable")} selected={!state.data().selectionLookup}
+            onPress={() => state.setSelectionLookup(false)} />
+        </Segmented>
+        {state.data().selectionLookup && !state.selectionTrusted() && <Note warning text={t("selectionPermission")} />}
+      </View>
+      <Rule />
+      <View class="gap-3">
+        <Section text={t("menuBarIcon")} />
+        <Note text={t("menuBarNote")} />
+        <Segmented>
+          <Segment testID="menu-bar-show" label={t("show")} selected={state.data().showMenuBarIcon}
+            onPress={() => state.setMenuBarIcon(true)} />
+          <Segment testID="menu-bar-hide" label={t("hide")} selected={!state.data().showMenuBarIcon}
+            onPress={() => state.setMenuBarIcon(false)} />
+        </Segmented>
+      </View>
+      <Rule />
+    </>}
     <View class="gap-3">
       <Section text={t("sidebarIcon")} />
       <Note text={t("sidebarIconNote")} />

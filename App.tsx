@@ -1,8 +1,10 @@
-import { Image, mount, Text, token, View } from "nsh";
+import { effect, Image, mount, platform, Text, token, View } from "nsh";
 import { Input } from "nsh/base";
-import { titleBar } from "nsh/desktop";
+import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
 import cat from "./assets/sleeping-cat.webp";
+import menuCat from "./assets/menu-cat.svg";
 import { sidebarIcons } from "./src/sidebar-icons";
+import { startSelectionLookup } from "./src/selection-lookup";
 import { sentence } from "./src/copy";
 import { EntryView } from "./src/entry-view";
 import { LibraryPage } from "./src/library-pages";
@@ -112,6 +114,27 @@ function SearchScreen(props: ScreenProps) {
 function App() {
   const state = createDictionaryState();
   const label = state.label;
+  if (platform.os === "macos") {
+    startSelectionLookup(state);
+    const window = currentWindow();
+    const show = () => { window.show(); window.focus(); };
+    window.on("closePress", () => {
+      if (state.preferencesReady() && state.data().showMenuBarIcon) window.hide();
+    });
+    Application.on("reopen", show);
+    effect(() => {
+      const enabled = state.preferencesReady() && state.data().showMenuBarIcon;
+      window.set({ closeOnPress: !enabled });
+      Tray.set(enabled ? {
+        icon: menuCat,
+        tooltip: "Cozydict",
+        menu: [
+          { label: "Open Cozydict", onSelect: show },
+          { label: "Settings", onSelect: () => { state.navigate("settings"); show(); } },
+        ],
+      } : null);
+    });
+  }
   return <View class="flex-1 flex-row" style={{ backgroundColor: token("background") }}>
     <Sidebar state={state} label={label} />
     <View class="min-h-0 min-w-0 flex-1">

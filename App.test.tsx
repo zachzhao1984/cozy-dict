@@ -85,6 +85,8 @@ test("loads legacy preferences, history and favorites and saves only supported d
     interfaceLanguage: "hant",
     theme: "system",
     sidebarIcon: "orange",
+    showMenuBarIcon: true,
+    selectionLookup: false,
     history: ["heavy rain", "software"],
     favorites: legacyData.favorites,
   });
@@ -251,4 +253,78 @@ test("persists the selected sidebar icon", async () => {
   expect(restoredIcons).toEqual(["gray"]);
   expect(reopened.viewStyle("id:sidebar-icon-gray")!.backgroundColor).toBe("#e7eeffff");
   expect(reopened.viewStyle("id:sidebar-icon-orange")!.backgroundColor).toBe("#fdfdffff");
+});
+
+test("does not read selected text without accessibility permission", async () => {
+  let reads = 0;
+  const app = await open("./App.tsx", { ...desktop, modules: { "lexicon-native": {
+    "DockIcon.set": () => {}, "Selection.requestPermission": () => false,
+    "Selection.trusted": () => false, "Selection.read": () => { reads++; return null; },
+  } } });
+  await app.waitFor("text:resilient");
+  await app.press("id:nav-settings");
+  await app.press("id:selection-on");
+  await app.waitFor("text:请在系统设置 → 隐私与安全性 → 辅助功能中允许 Cozydict。");
+  await app.wait(700);
+  expect(reads).toBe(0);
+  expect(app.windowIds().includes("selection-lookup")).toBe(false);
+});
+
+test("looks up selected text without saving it to history", async () => {
+  let selectionReads = 0;
+  const app = await open("./App.tsx", { ...desktop, modules: { "lexicon-native": {
+    "DockIcon.set": () => {},
+    "Selection.requestPermission": () => true,
+    "Selection.trusted": () => true,
+    "Selection.read": () => { selectionReads++; return JSON.stringify({ text: "global", pid: 42, x: 100, y: 100 }); },
+  } } });
+  await app.waitFor("text:resilient");
+  expect(selectionReads).toBe(0);
+  await app.press("id:nav-settings");
+  await app.press("id:selection-on");
+  await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
+  await app.waitFor("text:affecting the whole world");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").selectionLookup === true);
+  expect(JSON.parse(app.storage()["lexicon.user.v2"]).history).toEqual([]);
+  await app.press("id:selection-off");
+  await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
+  const count = selectionReads;
+  await app.wait(800);
+  expect(selectionReads).toBe(count);
+});
+
+test("gives headword descenders room", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:resilient");
+  await app.type("id:search-input", "global");
+  await app.submit("id:search-input");
+  await app.waitFor("id:entry-title");
+  const style = app.spanStyle("text:global >> nth=0");
+  expect(style.fontSize).toBe(60);
+  expect(style.lineHeight).toBe(76);
+  expect(app.layout("id:entry-title")!.height).toBe(76);
+});
+
+test("remembers whether the menu bar icon is visible", async () => {
+  const trayUpdates: ({ menu: { label: string; onSelect: () => void }[] } | null)[] = [];
+  const app = await open("./App.tsx", { ...desktop, modules: {
+    ...desktop.modules,
+    "nsh/desktop": { "Tray.set": (tray: { menu: { label: string; onSelect: () => void }[] } | null) => { trayUpdates.push(tray); } },
+  } });
+  await app.waitFor("text:resilient");
+  await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
+  const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
+  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings"]);
+  await app.press("id:nav-settings");
+  await app.waitFor("text:菜单栏图标");
+  await app.press("id:menu-bar-hide");
+  await app.waitUntil(() => trayUpdates.at(-1) === null);
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").showMenuBarIcon === false);
+  const saved = app.storage()["lexicon.user.v2"];
+  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": saved } });
+  await reopened.waitFor("text:resilient");
+  await reopened.press("id:nav-settings");
+  expect(reopened.viewStyle("id:menu-bar-hide")!.backgroundColor).toBe("#fdfdffff");
+  await reopened.press("id:menu-bar-show");
+  await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").showMenuBarIcon === true);
 });

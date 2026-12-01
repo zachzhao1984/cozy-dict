@@ -1,11 +1,12 @@
 use nsh_core::prelude::*;
 
 mod dictionary;
+mod selection;
 mod speech;
 
 #[native_module("lexicon-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>();
 }
 
 /// Read-only queries against the bundled dictionary.
@@ -26,6 +27,24 @@ impl Dictionary {
         blocking(move || dictionary::lookup(&query))
             .await
             .map_err(|error| error.to_string())?
+    }
+}
+
+/// Reads the selected text from the focused macOS app with accessibility permission.
+#[module]
+pub struct Selection;
+
+#[module]
+impl Selection {
+    /// Returns whether macOS has granted accessibility access.
+    pub fn trusted() -> bool { selection::trusted() }
+
+    /// Asks macOS to show its accessibility permission prompt.
+    pub fn request_permission() -> bool { selection::request() }
+
+    /// Reads an eligible selection without accessing the clipboard.
+    pub async fn read() -> Result<Option<String>, String> {
+        blocking(selection::read).await.map_err(|error| error.to_string())
     }
 }
 
