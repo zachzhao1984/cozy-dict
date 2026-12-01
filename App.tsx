@@ -1,4 +1,5 @@
-import { effect, Image, mount, platform, Text, token, View } from "nsh";
+import { appInfo, effect, Image, mount, platform, Text, token, View } from "nsh";
+import { promptForUpdate, shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
 import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
 import cat from "./assets/sleeping-cat.webp";
@@ -114,6 +115,15 @@ function SearchScreen(props: ScreenProps) {
 function App() {
   const state = createDictionaryState();
   const label = state.label;
+  if (!appInfo().development && shellInfo().version != null) {
+    let checked = false;
+    effect(() => {
+      if (!checked && state.preferencesReady()) {
+        checked = true;
+        void promptForUpdate({ quiet: true, locale: state.language() === "hant" ? "zh-TW" : state.language() });
+      }
+    });
+  }
   if (platform.os === "macos") {
     startSelectionLookup(state);
     const window = currentWindow();

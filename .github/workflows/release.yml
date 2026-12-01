@@ -1,0 +1,114 @@
+name: Desktop release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NSH_VERSION: v0.7.2
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_RELEASE_DEBUG: '0'
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux
+            nsh_asset: nsh-linux-x86_64.tar.gz
+          - os: windows-2022
+            target: windows
+            nsh_asset: nsh-windows-x86_64.zip
+          - os: macos-14
+            target: macos
+            nsh_asset: nsh-macos-arm64.tar.gz
+          - os: macos-15-intel
+            target: macos
+            nsh_asset: nsh-macos-x86_64.tar.gz
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libclang-dev
+      - name: Install NSH
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NSH_ASSET: ${{ matrix.nsh_asset }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/nsh-download" "$RUNNER_TEMP/nsh-install"
+          cd "$RUNNER_TEMP/nsh-download"
+          gh release download "$NSH_VERSION" --repo longbridge/nsh --pattern "$NSH_ASSET" --pattern "$NSH_ASSET.sha256"
+          if command -v sha256sum >/dev/null; then sha256sum -c "$NSH_ASSET.sha256"; else shasum -a 256 -c "$NSH_ASSET.sha256"; fi
+          case "$NSH_ASSET" in
+            *.zip) unzip -q "$NSH_ASSET" -d "$RUNNER_TEMP/nsh-install" ;;
+            *) tar -xzf "$NSH_ASSET" -C "$RUNNER_TEMP/nsh-install" ;;
+          esac
+          echo "$RUNNER_TEMP/nsh-install/nsh/bin" >> "$GITHUB_PATH"
+      - name: Check version and tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python -c 'import json,os; v=json.load(open("nsh.json", encoding="utf-8"))["version"]; assert os.environ["REF_TYPE"] != "tag" or os.environ["REF_NAME"] == "v" + v, "Tag must match nsh.json version"'
+      - name: Check and test
+        run: |
+          nsh check
+          nsh build
+          nsh test
+      - name: Package
+        env:
+          TARGET: ${{ matrix.target }}
+        run: nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.nsh_asset }}
+          path: |
+            ${{ runner.temp }}/package/*-linux-*.tar.gz
+            ${{ runner.temp }}/package/*-macos-*.tar.gz
+            ${{ runner.temp }}/package/*-windows-*.zip
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: release
+          merge-multiple: true
+      - name: Install NSH
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download "$NSH_VERSION" --repo longbridge/nsh --pattern 'nsh-linux-x86_64.tar.gz' --pattern 'nsh-linux-x86_64.tar.gz.sha256'
+          sha256sum -c nsh-linux-x86_64.tar.gz.sha256
+          tar -xzf nsh-linux-x86_64.tar.gz
+          echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"
+      - name: Generate update manifest
+        run: |
+          nsh update-manifest release/*.tar.gz release/*.zip --out release
+          test -s release/latest.json
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" release/* --title "Cozydict $RELEASE_TAG" --generate-notes --verify-tag

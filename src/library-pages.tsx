@@ -1,5 +1,6 @@
 import { Selection } from "lexicon-native";
-import { openUrl, platform, Scroll, Text, token, View } from "nsh";
+import { appInfo, openUrl, platform, Scroll, Text, token, View } from "nsh";
+import { promptForUpdate, shellInfo } from "nsh/updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
 import { Button, Icon, IconChoice, Note, PressRow, Rule, Section, Segment, Segmented } from "./ui";
@@ -42,6 +43,8 @@ function Library(props: PageProps & { history?: boolean }) {
 
 function Settings(props: PageProps) {
   const { state, label: t } = props;
+  const info = appInfo();
+  const updateConfigured = !info.development && shellInfo().version != null;
   return <PageBody>
     <PageTitle text={t("settingsTitle")} />
     {platform.os === "macos" && <>
@@ -134,6 +137,15 @@ function Settings(props: PageProps) {
         <Button variant="secondary" label={t("license")}
           onPress={() => void openUrl("https://creativecommons.org/licenses/by-sa/4.0/")} />
       </View>
+    </View>
+    <Rule />
+    <View class="gap-2">
+      <Section text={t("appUpdates")} />
+      {info.version && <Note text={`Cozydict ${info.version}`} />}
+      {!updateConfigured && <Note text={t(info.development ? "updatesDevelopment" : "updatesUnconfigured")} />}
+      <Button testID="check-updates" variant="secondary" class="self-start" label={t("checkUpdates")}
+        disabled={!updateConfigured}
+        onPress={() => void promptForUpdate({ locale: state.language() === "hant" ? "zh-TW" : state.language() })} />
     </View>
   </PageBody>;
 }

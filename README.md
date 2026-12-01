@@ -14,6 +14,12 @@ nsh run
 
 在目标平台构建分发包，例如在 macOS 上运行 `nsh package --target macos`。Windows 和 Linux 使用各自的目标参数。本机语音使用 macOS `say`、Windows `System.Speech` 或 Linux `eSpeak NG`（兼容 `eSpeak`）。美式和英式发音取决于设备上可用的语音，Linux 需要预先安装其中一种引擎。
 
+## 应用更新
+
+设置页提供「检查更新」；正式安装包启动时也会静默检查。NSH 的内置提示负责显示版本和更新说明，并让用户选择下载、安装和重启。开发运行不检查更新。更新来源为 GitHub Releases 的 `zachzhao1984/cozy-dict`。
+
+推送与 `nsh.json` 中 `version` 一致的标签（例如 `v1.0.0`）会触发 GitHub Actions，在 Linux x86-64、Windows x86-64、macOS Apple 芯片和 macOS Intel 上分别检查、测试和打包。所有平台成功后，流水线生成 `latest.json` 并发布 GitHub Release。新版本应递增 `version` 和 `build`。当前更新清单依靠 GitHub 发布权限保护，未配置独立签名密钥；macOS 包为临时签名，尚未进行 Apple 公证，Windows 包也未进行代码签名，系统可能提示或阻止打开。
+
 ## 模块
 
 - `App.tsx`、`src/entry-view.tsx` 和 `src/library-pages.tsx` 提供应用外壳、词条和资料库界面。

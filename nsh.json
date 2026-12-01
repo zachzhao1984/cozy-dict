@@ -4,6 +4,9 @@
   "id": "com.example.nshdict",
   "version": "1.0.0",
   "build": 1,
+  "updater": {
+    "github": "zachzhao1984/cozy-dict"
+  },
   "window": {
     "title": "Cozydict",
     "defaultSize": {

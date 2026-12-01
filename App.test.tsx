@@ -305,6 +305,14 @@ test("gives headword descenders room", async () => {
   expect(app.layout("id:entry-title")!.height).toBe(76);
 });
 
+test("explains why updates are unavailable during development", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:resilient");
+  await app.press("id:nav-settings");
+  await app.waitFor("text:应用更新仅在正式安装包中可用。");
+  expect(app.texts()).toContain("Cozydict 1.0.0");
+});
+
 test("remembers whether the menu bar icon is visible", async () => {
   const trayUpdates: ({ menu: { label: string; onSelect: () => void }[] } | null)[] = [];
   const app = await open("./App.tsx", { ...desktop, modules: {
