@@ -1,4 +1,4 @@
-import { Image, Text, token, View } from "nsh";
+import { createMotion, Image, reduceMotion, Text, token, View } from "nsh";
 import { Button as BaseButton, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
 import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
@@ -6,11 +6,14 @@ import type { JSX } from "nsh/jsx-runtime";
 import type { SidebarIcon } from "./sidebar-icons";
 import { sidebarIcons } from "./sidebar-icons";
 
+// Lucide's Heart is a data URI; retain its path and change its fill for the saved state.
+const filledHeart = Heart.replace("fill='none'", "fill='currentColor'");
+
 /** A color role of the app's theme (`theme.json`); every color in the app comes from one. */
 export type Role =
   | "background" | "foreground" | "card" | "muted" | "muted-foreground" | "secondary" | "secondary-foreground"
   | "primary" | "primary-foreground" | "primary-hover" | "primary-active" | "accent" | "accent-foreground"
-  | "border" | "ring" | "destructive"
+  | "border" | "ring" | "destructive" | "favorite"
   | "sidebar" | "sidebar-foreground" | "sidebar-accent" | "sidebar-accent-foreground" | "sidebar-border"
   | "sidebar-primary" | "sidebar-primary-foreground" | "wash-hover" | "rail-hover";
 
@@ -51,6 +54,7 @@ const tints: Record<Role, string> = {
   border: "text-border",
   ring: "text-ring",
   destructive: "text-destructive",
+  favorite: "text-favorite",
   sidebar: "text-sidebar",
   "sidebar-foreground": "text-sidebar-foreground",
   "sidebar-accent": "text-sidebar-accent",
@@ -129,6 +133,29 @@ export function Button(props: {
   >
     {props.icon && <Icon name={props.icon} color={foregroundRole()} size={props.size === "sm" ? 15 : 17} />}
     {!props.iconOnly && <Text class="shrink text-sm font-medium" style={{ color: color(foregroundRole()) }}>{props.label}</Text>}
+  </BaseButton>;
+}
+
+/** A save toggle with a brief heart acknowledgement, independent of storage timing. */
+export function FavoriteButton(props: { selected: boolean; label: string; onPress: () => void }) {
+  const heart = createMotion();
+  const press = () => {
+    const adding = !props.selected;
+    props.onPress();
+    if (!reduceMotion()) {
+      void heart.play({ keyframes: { scale: adding ? [1, 0.84, 1.18, 1] : [1, 0.88, 1] }, duration: 260, easing: "easeOut" });
+    }
+  };
+  return <BaseButton testID="favorite-word" accessibilityLabel={props.label} selected={props.selected}
+    onPress={press}
+    class="size-12 items-center justify-center rounded-full transition duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+    style={{ backgroundColor: "transparent", cursor: "default" }}
+    hoverStyle={{ backgroundColor: color("wash-hover") }}
+    activeStyle={{ backgroundColor: color("secondary") }}
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
+    <View style={heart.style}>
+      <Glyph icon={props.selected ? filledHeart : Heart} size={30} class={tints[props.selected ? "favorite" : "muted-foreground"]} style={{ pointerEvents: "none" }} />
+    </View>
   </BaseButton>;
 }
 
@@ -215,6 +242,23 @@ export function SenseNumber(props: { number: number }) {
   </View>;
 }
 
+type LevelTagKind = "level" | "zk" | "gk" | "cet4" | "cet6" | "ky";
+
+/** A color-coded, noninteractive dictionary level or exam label. */
+export function LevelTag(props: { text: string; kind: LevelTagKind }) {
+  const colors = {
+    level: ["label-level-bg", "label-level-fg"],
+    zk: ["label-zk-bg", "label-zk-fg"],
+    gk: ["label-gk-bg", "label-gk-fg"],
+    cet4: ["label-cet4-bg", "label-cet4-fg"],
+    cet6: ["label-cet6-bg", "label-cet6-fg"],
+    ky: ["label-ky-bg", "label-ky-fg"],
+  } as const;
+  return <View class="shrink-0 rounded-md px-2 py-1" style={{ backgroundColor: token(colors[props.kind][0]) }}>
+    <Text class="text-xs font-semibold" style={{ color: token(colors[props.kind][1]) }}>{props.text}</Text>
+  </View>;
+}
+
 /** A compact dictionary grammar label alongside a definition. */
 export function GrammarTag(props: { text: string }) {
   return <Text class="shrink-0 text-xs font-semibold leading-7" style={{ color: color("primary") }}>[{props.text}]</Text>;
@@ -233,6 +277,25 @@ export function Note(props: { text: string; warning?: boolean; class?: string })
 /** A hairline between regions; the boundary's owner draws it. */
 export function Rule(props: { class?: string }) {
   return <View class={`h-px w-full shrink-0 ${props.class ?? ""}`} style={{ backgroundColor: color("border") }} />;
+}
+
+/** A library entry: its order and word stay together as the list recycles cells. */
+export function LibraryRow(props: { word: string; detail?: string; number: number; onPress: () => void }) {
+  return <BaseButton accessibilityLabel={props.word} onPress={props.onPress}
+    class="w-full min-w-0 flex-row items-center gap-4 rounded-lg px-3 py-3.5 transition-colors duration-150 motion-reduce:transition-none"
+    style={{ cursor: "default" }}
+    hoverStyle={{ backgroundColor: color("muted") }}
+    activeStyle={{ backgroundColor: color("secondary") }}
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
+    <Text class="w-8 shrink-0 text-xs font-semibold tabular-nums" style={{ color: color("muted-foreground") }}>
+      {String(props.number).padStart(2, "0")}
+    </Text>
+    <View class="min-w-0 flex-1 gap-0.5">
+      <Text class="min-w-0 text-lg font-semibold" style={{ color: color("foreground") }}>{props.word}</Text>
+      {props.detail && <Text class="text-sm" style={{ color: color("muted-foreground") }}>{props.detail}</Text>}
+    </View>
+    <Icon name="arrow" color="muted-foreground" size={16} />
+  </BaseButton>;
 }
 
 /** A pressable row: a word in a list or in a related block, washed on hover. */

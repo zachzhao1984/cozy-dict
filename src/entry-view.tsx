@@ -2,7 +2,7 @@ import { Scroll, Text, token, View } from "nsh";
 import { partOfSpeech, sentence } from "./copy";
 import { translate, type Accent, type Entry, type RelatedEntry, type Sense, type Variant } from "./dictionary";
 import type { DictionaryState, Label } from "./state";
-import { Button, GrammarTag, Label as FieldLabel, Note, PressRow, Section, SenseNumber, Surface, TabBar, TabItem } from "./ui";
+import { Button, FavoriteButton, GrammarTag, Label as FieldLabel, LevelTag, Note, PressRow, Section, SenseNumber, Surface, TabBar, TabItem } from "./ui";
 
 type DetailProps = { entry: Entry; state: DictionaryState; label: Label };
 type SenseGroup = { pos: string | null; senses: Sense[] };
@@ -25,6 +25,10 @@ function groupIpa(group: SenseGroup | undefined, accent: "ipaUs" | "ipaUk", fall
   const values = [...new Set((group?.senses ?? []).map((sense) => sense[accent]).filter((value): value is string => Boolean(value)))];
   return values.length ? values.join("/ · /") : fallback;
 }
+
+const examLabels = {
+  zk: "examZk", gk: "examGk", cet4: "examCet4", cet6: "examCet6", ky: "examKy",
+} as const;
 
 const layerKeys = {
   core: "layerCore",
@@ -79,21 +83,21 @@ function EntryHead(props: DetailProps & { group: () => SenseGroup | undefined })
   const ipaUk = () => groupIpa(props.group(), "ipaUk", props.entry.ipaUk);
   const favorite = () => state.data().favorites.some(({ id }) => id === props.entry.id);
   return <View class="gap-1">
-    <Text testID="entry-title" role="header" class="min-w-0 text-6xl font-bold tracking-tighter"
-      style={{ color: token("foreground"), lineHeight: 76 }}>{props.entry.word}</Text>
+    <View class="min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-1">
+      <Text testID="entry-title" role="header" class="min-w-0 shrink text-6xl font-bold tracking-tighter"
+        style={{ color: token("foreground"), lineHeight: 76 }}>{props.entry.word}</Text>
+      <FavoriteButton selected={favorite()} label={favorite() ? t("favorited") : t("favorite")}
+        onPress={state.toggleFavorite} />
+    </View>
     {props.entry.layer === "inflection" && <Note text={sentence("baseForm", state.term(), state.language())} />}
     <View class="mt-2 flex-row flex-wrap items-center gap-2">
       {(ipaUs() || !ipaUk()) && <SpeechChip {...props} accent="en-US" ipa={ipaUs()} />}
       {ipaUk() && <SpeechChip {...props} accent="en-GB" ipa={ipaUk()} />}
-      <Button
-        testID="favorite-word"
-        class="transition-colors duration-150 motion-reduce:transition-none"
-        variant={favorite() ? "chip" : "secondary"}
-        selected={favorite()}
-        icon="heart"
-        label={favorite() ? t("favorited") : t("favorite")}
-        onPress={state.toggleFavorite}
-      />
+      {props.entry.level && <LevelTag kind="level" text={props.entry.level} />}
+      {props.entry.examTags.map((tag) => {
+        const kind = tag as keyof typeof examLabels;
+        return examLabels[kind] ? <LevelTag kind={kind} text={t(examLabels[kind])} /> : null;
+      })}
     </View>
     {state.speechError() && <Note warning class="mt-1" text={t("speechError")} />}
   </View>;

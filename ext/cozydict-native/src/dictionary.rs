@@ -81,6 +81,7 @@ struct Entry {
     ipa_us: Option<String>,
     ipa_uk: Option<String>,
     level: Option<String>,
+    exam_tags: Vec<String>,
     syllables: Option<String>,
     senses: Vec<Sense>,
     word_family: Vec<FamilyEntry>,
@@ -148,30 +149,31 @@ impl Sense {
 fn load_entry(db: &Connection, layer: String, id: &str) -> Result<Entry> {
     let (head, senses) = match layer.as_str() {
         "core" | "gloss" | "inflection" => (
-            "SELECT word, ipa_us, ipa_uk, level, syllables FROM entries WHERE id = ?1",
+            "SELECT word, ipa_us, ipa_uk, level, syllables, exam_tags FROM entries WHERE id = ?1",
             "SELECT sense_id, pos, zh, zh_hant, en_short, ipa_us, ipa_uk, grammar_tag FROM senses WHERE entry_id = ?1 ORDER BY idx",
         ),
         "phrase" => (
-            "SELECT phrase, NULL, NULL, NULL, NULL FROM phrases WHERE id = ?1",
+            "SELECT phrase, NULL, NULL, level, NULL, NULL FROM phrases WHERE id = ?1",
             "SELECT sense_id, pos, zh, zh_hant, en_short, NULL, NULL, NULL FROM phrase_senses WHERE phrase_id = ?1 ORDER BY idx",
         ),
         "proper" => (
-            "SELECT COALESCE(display, word), NULL, NULL, NULL, NULL FROM proper WHERE id = ?1",
+            "SELECT COALESCE(display, word), NULL, NULL, NULL, NULL, NULL FROM proper WHERE id = ?1",
             "SELECT NULL, type, zh, zh_hant, NULL, NULL, NULL, NULL FROM proper_names WHERE proper_id = ?1 ORDER BY idx",
         ),
         "collocation" => (
-            "SELECT collocation, NULL, NULL, NULL, NULL FROM collocations WHERE id = ?1",
+            "SELECT collocation, NULL, NULL, NULL, NULL, NULL FROM collocations WHERE id = ?1",
             "SELECT NULL, NULL, zh, zh_hant, NULL, NULL, NULL, NULL FROM collocations WHERE id = ?1",
         ),
         _ => return Err(format!("Unknown dictionary layer: {layer}").into()),
     };
-    let mut entry = db.prepare_cached(head)?.query_row([id], |row| {
-        Ok(Entry {
+    let (mut entry, exam_tags) = db.prepare_cached(head)?.query_row([id], |row| {
+        Ok((Entry {
             id: id.into(),
             word: row.get(0)?,
             ipa_us: row.get(1)?,
             ipa_uk: row.get(2)?,
             level: row.get(3)?,
+            exam_tags: Vec::new(),
             syllables: row.get(4)?,
             layer,
             senses: Vec::new(),
@@ -179,8 +181,11 @@ fn load_entry(db: &Connection, layer: String, id: &str) -> Result<Entry> {
             phrases: Vec::new(),
             collocations: Vec::new(),
             proper_names: Vec::new(),
-        })
+        }, row.get::<_, Option<String>>(5)?))
     })?;
+    if let Some(tags) = exam_tags {
+        entry.exam_tags = serde_json::from_str(&tags)?;
+    }
 
     let mut statement = db.prepare_cached(senses)?;
     let mut rows = statement.query([id])?;

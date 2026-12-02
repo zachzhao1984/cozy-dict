@@ -1,9 +1,10 @@
 import { Selection } from "cozydict-native";
-import { appInfo, openUrl, platform, Scroll, Text, token, View } from "nsh";
+import { appInfo, createMotion, List, openUrl, platform, Scroll, Text, token, View } from "nsh";
+import { sentence } from "./copy";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
-import { Button, Icon, IconChoice, Note, PressRow, Rule, Section, Segment, Segmented } from "./ui";
+import { Button, Icon, IconChoice, LibraryRow, Note, Rule, Section, Segment, Segmented } from "./ui";
 
 type PageProps = { state: DictionaryState; label: Label };
 
@@ -17,28 +18,41 @@ function PageBody(props: { children?: JSX.Element }) {
   </Scroll>;
 }
 
-function WordRow(props: { word: string; onPress: () => void }) {
-  return <View class="gap-0">
-    <PressRow label={props.word} onPress={props.onPress} class="flex-row items-center justify-between px-3 py-2.5">
-      <Text class="min-w-0 text-base font-medium" style={{ color: token("foreground") }}>{props.word}</Text>
-      <Icon name="arrow" color="muted-foreground" />
-    </PressRow>
-    <Rule />
-  </View>;
-}
+type LibraryItem = { key: string; word: string; query: string; entryId?: string };
 
 function Library(props: PageProps & { history?: boolean }) {
   const { state, label: t } = props;
-  return <PageBody>
-    <PageTitle text={props.history ? t("historyTitle") : t("favoritesTitle")} />
-    {props.history
-      ? state.data().history.length > 0
-        ? state.data().history.map((word) => <WordRow word={word} onPress={() => void state.openWord(word)} />)
-        : <Note text={t("historyEmpty")} />
-      : state.data().favorites.length > 0
-        ? state.data().favorites.map((entry) => <WordRow word={entry.word} onPress={() => void state.openWord(entry.query, entry.id)} />)
-        : <Note text={t("favoritesEmpty")} />}
-  </PageBody>;
+  const motion = createMotion({ enter: "fadeInUp", duration: 200 });
+  const items = (): LibraryItem[] => props.history
+    ? state.data().history.map((word) => ({ key: word, word, query: word }))
+    : state.data().favorites.map((entry) => ({ key: entry.id, word: entry.word, query: entry.query, entryId: entry.id }));
+  return <View class="min-h-0 min-w-0 flex-1" style={motion.style}>
+    <View class="min-w-0 w-full max-w-3xl flex-1 px-6 pt-8 pb-8 lg:px-8">
+      <View class="mb-5 gap-2">
+        <View class="flex-row flex-wrap items-center gap-3">
+          <View class="size-10 items-center justify-center rounded-lg" style={{ backgroundColor: token("muted") }}>
+            <Icon name={props.history ? "clock" : "bookmark"} color="primary" size={20} />
+          </View>
+          <PageTitle text={props.history ? t("historyTitle") : t("favoritesTitle")} />
+          {state.preferencesReady() && <Text class="text-sm font-medium tabular-nums" style={{ color: token("muted-foreground") }}>
+            {sentence("libraryCount", String(items().length), state.language())}
+          </Text>}
+        </View>
+        <Note text={props.history ? t("historyIntro") : t("favoritesIntro")} />
+      </View>
+      {!state.preferencesReady() ? <Note text={t("libraryLoading")} /> : items().length === 0
+        ? <View class="items-start gap-3 py-8">
+          <Note text={props.history ? t("historyEmpty") : t("favoritesEmpty")} />
+          <Button testID="library-search" variant="secondary" label={t("navSearch")} onPress={() => state.navigate("search")} />
+        </View>
+        : <List testID="library-list" class="min-h-0 min-w-0 w-full flex-1" each={items()} estimatedItemSize={60}
+          keyExtractor={(item) => item.key}>
+          {(item, index) => <LibraryRow word={item().word} number={index() + 1}
+            detail={item().query.toLowerCase() !== item().word.toLowerCase() ? item().query : undefined}
+            onPress={() => void state.openWord(item().query, item().entryId)} />}
+        </List>}
+    </View>
+  </View>;
 }
 
 function Settings(props: PageProps) {

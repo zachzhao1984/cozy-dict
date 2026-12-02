@@ -37,6 +37,7 @@ export interface Entry {
   ipaUs: string | null;
   ipaUk: string | null;
   level: string | null;
+  examTags: string[];
   syllables: string | null;
   senses: Sense[];
   wordFamily: FamilyEntry[];

@@ -44,6 +44,55 @@ test("looks up a phrase inflection and its new bilingual example", async () => {
   expect(app.texts()).toContain("这周末我不在，你能帮我照顾一下猫吗？");
 });
 
+test("favorite toggle saves, restores and works with reduced motion", async () => {
+  const app = await open("./App.tsx", { ...desktop, reducedMotion: true });
+  await app.waitFor("text:record");
+  expect(app.accessibility("id:favorite-word")!.selected).toBe(false);
+  await app.press("id:favorite-word");
+  await app.waitFor("label:已收藏");
+  expect(app.accessibility("id:favorite-word")!.selected).toBe(true);
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").favorites?.length === 1);
+  const saved = app.storage()["lexicon.user.v2"];
+  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": saved }, reducedMotion: true });
+  await reopened.waitFor("label:已收藏");
+  expect(reopened.accessibility("id:favorite-word")!.selected).toBe(true);
+  await reopened.press("id:favorite-word");
+  await reopened.waitFor("label:收藏");
+  expect(reopened.accessibility("id:favorite-word")!.selected).toBe(false);
+  await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").favorites?.length === 0);
+});
+
+test("library pages show empty state and return to search", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.press("id:nav-history");
+  await app.waitFor("text:查过的词会显示在这里。");
+  expect(app.texts()).toContain("0 个词条");
+  await app.press("id:nav-favorites");
+  await app.waitFor("text:收藏的词会显示在这里。");
+  expect(app.texts()).toContain("0 个词条");
+  await app.press("id:library-search");
+  await app.waitFor("text:record");
+});
+
+test("history list opens entries after scrolling recycled rows", async () => {
+  const history = [...Array.from({ length: 40 }, (_, index) => `sampleword${index}`), "software"];
+  const app = await open("./App.tsx", { ...desktop, width: 780, colorScheme: "dark", storage: {
+    "lexicon.user.v2": JSON.stringify({ history, favorites: [], variant: "simplified", interfaceLanguage: "zh", theme: "system" }),
+  } });
+  await app.waitFor("text:record");
+  await app.setViewport(780, 800);
+  await app.press("id:nav-history");
+  await app.waitFor("text:41 个词条");
+  expect(app.shows("label:sampleword0")).toBe(true);
+  expect(app.layout("id:library-list")!.width).toBeLessThanOrEqual(780 - 176);
+  expect(app.layout("label:sampleword0")!.clipped).toBe(false);
+  await app.scroll("id:library-list", 5000);
+  await app.waitFor("label:software");
+  await app.press("label:software");
+  await app.waitFor("text:programs used by a computer");
+});
+
 test("shows multiple routes and reopens the selected entry from favorites", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
@@ -103,6 +152,24 @@ test("loads legacy preferences, history and favorites and saves only supported d
   expect(app.storage()["lexicon.user.v1"]).toBe(legacyJson);
 });
 
+test("shows the entry's level and localized exam tags", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  for (const tag of ["A2", "中考", "高考", "四级", "六级", "考研"]) {
+    expect(app.texts()).toContain(tag);
+  }
+  expect(app.layout("text:A2")!.y).toBeGreaterThan(app.layout("id:entry-title")!.y);
+  expect(app.layout("text:A2")!.x).toBeGreaterThan(app.layout("id:speak-en-GB")!.x);
+  await app.press("id:nav-settings");
+  await app.press("id:interface-en");
+  await app.press("id:nav-search");
+  await app.waitFor("text:CET-4");
+  expect(app.texts()).toContain("Zhongkao");
+  expect(app.texts()).toContain("Gaokao");
+  expect(app.texts()).toContain("CET-6");
+  expect(app.texts()).toContain("Postgraduate");
+});
+
 test("shows Chinese above English with matching definition styles", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:written information kept about something");
@@ -128,7 +195,7 @@ test("shows Chinese above English with matching definition styles", async () => 
 test("shows word family members and opens an available derivative", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
-  await app.waitFor("text:词族与派生");
+  await app.waitFor("text:派生");
   expect(app.texts()).toContain("recorder");
   expect(app.texts()).toContain("recording");
   await app.press("label:recorder");
@@ -256,9 +323,11 @@ test("lays out the sense controls, the favorite and the related blocks", async (
   // The related blocks sit beside the entry, inside the same row.
   expect(related.x).toBeGreaterThan(entry.x + entry.width - 1);
   expect(Math.abs(related.y - entry.y)).toBeLessThan(2);
-  // The favorite sits on the pronunciation row, after both accents.
-  expect(Math.abs(favorite.y - us.y)).toBeLessThan(2);
-  expect(favorite.x).toBeGreaterThan(uk.x + uk.width);
+  // Favorite follows the headword; pronunciation is on the next row.
+  expect(favorite.x).toBeGreaterThan(app.layout("id:entry-title")!.x);
+  expect(Math.abs((favorite.y + favorite.height / 2) - (app.layout("id:entry-title")!.y + app.layout("id:entry-title")!.height / 2))).toBeLessThan(1);
+  expect(favorite.y).toBeLessThan(us.y);
+  expect(uk.x).toBeGreaterThan(us.x);
 
   const light = app.viewStyle("id:sidebar")!;
   expect(light.backgroundColor).toBe("#f0f3fbff");
@@ -425,7 +494,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.0.1");
+  expect(app.texts()).toContain("Cozydict 1.1.0");
 });
 
 test("remembers whether the menu bar icon is visible", async () => {

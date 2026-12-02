@@ -9,7 +9,7 @@ type Copy = { en: string; zh: string; hant: string };
  */
 export const copy = {
   navSearch: { en: "Search", zh: "查词", hant: "查詞" },
-  navHistory: { en: "History", zh: "历史记录", hant: "查詢記錄" },
+  navHistory: { en: "History", zh: "历史", hant: "歷史" },
   navFavorites: { en: "Favorites", zh: "收藏", hant: "收藏" },
   navSettings: { en: "Settings", zh: "设置", hant: "設定" },
   storageError: {
@@ -35,7 +35,7 @@ export const copy = {
   synonyms: { en: "Synonyms", zh: "同近义词", hant: "同近義詞" },
   antonyms: { en: "Antonyms", zh: "反义词", hant: "反義詞" },
   notRecorded: { en: "Not recorded", zh: "暂无收录", hant: "暫無收錄" },
-  wordFamily: { en: "Word family & derivatives", zh: "词族与派生", hant: "詞族與衍生詞" },
+  wordFamily: { en: "Derivatives", zh: "派生", hant: "衍生詞" },
   phraseBlock: { en: "Phrases", zh: "短语", hant: "片語" },
   collocationBlock: { en: "Collocations", zh: "搭配", hant: "搭配" },
   properNameBlock: { en: "Proper names", zh: "专有名词", hant: "專有名詞" },
@@ -53,6 +53,11 @@ export const copy = {
   },
   emptyEntry: { en: "No definition for this entry yet.", zh: "该词条暂无释义。", hant: "這個詞條暫無釋義。" },
 
+  examZk: { en: "Zhongkao", zh: "中考", hant: "中考" },
+  examGk: { en: "Gaokao", zh: "高考", hant: "高考" },
+  examCet4: { en: "CET-4", zh: "四级", hant: "四級" },
+  examCet6: { en: "CET-6", zh: "六级", hant: "六級" },
+  examKy: { en: "Postgraduate", zh: "考研", hant: "考研" },
   layerCore: { en: "Main entry", zh: "主词典", hant: "主詞典" },
   layerInflection: { en: "Inflected form", zh: "词形还原", hant: "詞形還原" },
   layerPhrase: { en: "Phrase", zh: "短语", hant: "片語" },
@@ -60,7 +65,10 @@ export const copy = {
   layerCollocation: { en: "Collocation", zh: "搭配", hant: "搭配" },
   layerGloss: { en: "Gloss", zh: "简释", hant: "簡釋" },
 
-  historyTitle: { en: "History", zh: "历史记录", hant: "查詢記錄" },
+  historyTitle: { en: "History", zh: "历史", hant: "歷史" },
+  historyIntro: { en: "Return to words you've looked up.", zh: "重温最近查过的词。", hant: "重溫最近查過的單字。" },
+  favoritesIntro: { en: "Words you saved for later.", zh: "留住想再看的词。", hant: "留住想再看的單字。" },
+  libraryLoading: { en: "Loading your words…", zh: "正在读取词条…", hant: "正在讀取單字…" },
   historyEmpty: { en: "Words you look up appear here.", zh: "查过的词会显示在这里。", hant: "查過的單字會顯示在這裡。" },
   favoritesTitle: { en: "Favorites", zh: "收藏", hant: "收藏" },
   favoritesEmpty: { en: "Words you favorite appear here.", zh: "收藏的词会显示在这里。", hant: "收藏的單字會顯示在這裡。" },
@@ -144,6 +152,11 @@ export function partOfSpeech(abbreviation: string, language: InterfaceLanguage):
 
 /** Copy that names the word being looked up. */
 export const sentences = {
+  libraryCount: {
+    en: (count: string) => `${count} ${count === "1" ? "word" : "words"}`,
+    zh: (count: string) => `${count} 个词条`,
+    hant: (count: string) => `${count} 個詞條`,
+  },
   notFound: {
     en: (term: string) => `No entry for “${term}”. Try another spelling or a suggestion above.`,
     zh: (term: string) => `未找到「${term}」。试试其他拼写或上方的搜索候选。`,
