@@ -18,7 +18,7 @@ nsh run
 
 设置页提供「检查更新」；正式安装包启动时也会静默检查。NSH 的内置提示负责显示版本和更新说明，并让用户选择下载、安装和重启。开发运行不检查更新。更新来源为 GitHub Releases 的 `zachzhao1984/cozy-dict`。
 
-推送与 `nsh.json` 中 `version` 一致的标签（例如 `v1.0.0`）会触发 GitHub Actions，在 Linux x86-64、Windows x86-64、macOS Apple 芯片和 macOS Intel 上分别检查、测试和打包。所有平台成功后，流水线生成 `latest.json` 并发布 GitHub Release。新版本应递增 `version` 和 `build`。当前更新清单依靠 GitHub 发布权限保护，未配置独立签名密钥；macOS 包为临时签名，尚未进行 Apple 公证，Windows 包也未进行代码签名，系统可能提示或阻止打开。
+推送与 `nsh.json` 中 `version` 一致的标签（例如 `v1.0.0`）会触发 GitHub Actions，在 Linux x86-64、Windows x86-64、macOS Apple 芯片和 macOS Intel 上分别检查、测试和打包。所有平台成功后，流水线生成 `latest.json` 并发布 GitHub Release。Windows 提供 `Cozydict-<版本>-windows-x86_64-setup.exe` 安装程序，支持开始菜单快捷方式和卸载；同版本 ZIP 供便携使用和应用内更新。新版本应递增 `version` 和 `build`。当前更新清单依靠 GitHub 发布权限保护，未配置独立签名密钥；macOS 包为临时签名，尚未进行 Apple 公证，Windows 安装程序和应用也未进行代码签名，系统可能提示或阻止打开。
 
 ## 模块
 

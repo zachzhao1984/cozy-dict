@@ -84,6 +84,14 @@ jobs:
           else
             nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
           fi
+      - name: Verify and name Windows installer
+        if: matrix.target == 'windows'
+        run: |
+          version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
+          installer="$RUNNER_TEMP/package/Cozydict-setup.exe"
+          test -s "$installer"
+          python -c 'import sys; f=open(sys.argv[1], "rb"); assert f.read(2) == b"MZ", "Installer is not a Windows executable"' "$installer"
+          mv "$installer" "$RUNNER_TEMP/package/Cozydict-$version-windows-x86_64-setup.exe"
       - name: Verify macOS package architecture
         if: matrix.target == 'macos'
         env:
@@ -105,6 +113,7 @@ jobs:
             ${{ runner.temp }}/package/*-linux-*.tar.gz
             ${{ runner.temp }}/package/*-macos-*.tar.gz
             ${{ runner.temp }}/package/*-windows-*.zip
+            ${{ runner.temp }}/package/*-windows-*-setup.exe
           if-no-files-found: error
 
   release:
@@ -129,6 +138,10 @@ jobs:
           sha256sum -c nsh-linux-x86_64.tar.gz.sha256
           tar -xzf nsh-linux-x86_64.tar.gz
           echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"
+      - name: Verify Windows installer
+        run: |
+          version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
+          test -s "release/Cozydict-$version-windows-x86_64-setup.exe"
       - name: Generate update manifest
         run: |
           nsh update-manifest release/*.tar.gz release/*.zip --out release
