@@ -44,7 +44,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -98,7 +98,7 @@ jobs:
           actual=$(lipo -archs "$RUNNER_TEMP/package-check/Cozydict.app/Contents/MacOS/Cozydict")
           echo "Package architecture: $actual (expected $MACOS_ARCH)"
           test "$actual" = "$MACOS_ARCH"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: desktop-${{ matrix.name }}
           path: |
@@ -114,8 +114,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
         with:
           pattern: desktop-*
           path: release
