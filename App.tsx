@@ -73,7 +73,7 @@ function Toolbar(props: ScreenProps) {
     >
       <View
         desktop={{ windowDrag: false }}
-        class="max-w-xl min-h-8 min-w-0 flex-1 flex-row items-center gap-1 rounded-(--radius-field) px-3"
+        class="max-w-sm min-h-8 min-w-0 flex-1 flex-row items-center gap-1 rounded-(--radius-field) px-3"
         style={{ backgroundColor: token("muted") }}
         focusWithinStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0, borderRadius: token("radius-field") }}>
         <Input testID="search-input" accessibilityLabel={t("searchLabel")}
@@ -88,6 +88,12 @@ function Toolbar(props: ScreenProps) {
           variant="plain" size="sm" testID="clear-search" onPress={() => state.changeInput("")} />}
         <Button label={t("submitSearch")} icon="search" iconOnly variant="plain" size="sm"
           testID="submit-search" disabled={!state.input().trim()} onPress={submit} />
+      </View>
+      <View desktop={{ windowDrag: false }} class="ml-2 flex-row items-center gap-1">
+        <Button label={t("goBack")} icon="back" iconOnly variant="plain" size="sm"
+          testID="history-back" disabled={!state.canGoBack()} onPress={state.goBack} />
+        <Button label={t("goForward")} icon="arrow" iconOnly variant="plain" size="sm"
+          testID="history-forward" disabled={!state.canGoForward()} onPress={state.goForward} />
       </View>
     </View>
     {state.suggestions().length > 0 && <View class="max-w-3xl flex-row flex-wrap gap-1.5 px-6 pb-3 lg:px-8" testID="suggestions">

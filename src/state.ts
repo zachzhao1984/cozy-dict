@@ -14,8 +14,12 @@ export function createDictionaryState() {
   const suggestions = signal<string[]>([]);
   const entries = signal<Entry[]>([]);
   const selected = signal(0);
-  const selectedSense = signal(0);
+  const selectedPart = signal(0);
+  const visits = signal<{ query: string; entryId?: string }[]>([]);
+  const visitIndex = signal(-1);
   const loading = signal(true);
+  const canGoBack = computed(() => !loading() && visitIndex() > 0);
+  const canGoForward = computed(() => !loading() && visitIndex() >= 0 && visitIndex() < visits().length - 1);
   const failed = signal(false);
   const data = signal(defaults);
   const storageError = signal(false);
@@ -80,7 +84,7 @@ export function createDictionaryState() {
     }, 100);
   }
 
-  async function openWord(value: string, entryId?: string, preview = false) {
+  async function openWord(value: string, entryId?: string, preview = false, navigationIndex?: number) {
     const key = normalize(value);
     if (!key) return;
     const version = ++lookupVersion;
@@ -98,10 +102,21 @@ export function createDictionaryState() {
       if (version !== lookupVersion) return;
       batch(() => {
         entries.set(matches);
-        selectEntry(Math.max(0, matches.findIndex(({ id }) => id === entryId)));
+        selectEntry(Math.max(0, matches.findIndex(({ id }) => id === entryId)), false);
+        if (navigationIndex !== undefined) {
+          visitIndex.set(navigationIndex);
+        } else {
+          const visit = { query: key, entryId: matches[selected()]?.id };
+          const current = visits()[visitIndex()];
+          if (!current || current.query !== visit.query || current.entryId !== visit.entryId) {
+            const next = [...visits().slice(0, visitIndex() + 1), visit];
+            visits.set(next);
+            visitIndex.set(next.length - 1);
+          }
+        }
         loading.set(false);
       });
-      if (!preview && matches.length > 0) {
+      if (!preview && navigationIndex === undefined && matches.length > 0) {
         void changeData((current) => ({
           ...current,
           history: [key, ...current.history.filter((word) => word !== key)].slice(0, 100),
@@ -120,12 +135,24 @@ export function createDictionaryState() {
     }
   }
 
-  function selectEntry(index: number) {
+  function selectEntry(index: number, updateVisit = true) {
     batch(() => {
       selected.set(index);
-      selectedSense.set(0);
+      selectedPart.set(0);
       speechError.set(false);
+      const current = visits()[visitIndex()];
+      const nextEntry = entries()[index];
+      if (updateVisit && current && nextEntry) {
+        visits.set(visits().map((visit, i) => i === visitIndex() ? { ...visit, entryId: nextEntry.id } : visit));
+      }
     });
+  }
+
+  function moveVisit(offset: number) {
+    const target = visitIndex() + offset;
+    const visit = visits()[target];
+    if (!visit || loading()) return;
+    void openWord(visit.query, visit.entryId, false, target);
   }
 
   function navigate(destination: Page) {
@@ -160,11 +187,12 @@ export function createDictionaryState() {
     }
   }
 
-  void openWord("resilient", undefined, true);
+  void openWord("record", undefined, true);
 
   return {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
-    term, entries, selected, selectEntry, selectedSense, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
+    canGoBack, canGoForward, goBack: () => moveVisit(-1), goForward: () => moveVisit(1),
+    term, entries, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
     speaking, speechError, speak, toggleFavorite, language, label, theme,
     setSelectionLookup: (selectionLookup: boolean) => void changeData((current) => ({ ...current, selectionLookup })),
     setMenuBarIcon: (showMenuBarIcon: boolean) => void changeData((current) => ({ ...current, showMenuBarIcon })),

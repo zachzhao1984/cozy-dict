@@ -1,7 +1,7 @@
 import { Image, Text, token, View } from "nsh";
 import { Button as BaseButton, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
-import { ArrowRight, BookOpen, Bookmark, Check, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
 import type { SidebarIcon } from "./sidebar-icons";
 import { sidebarIcons } from "./sidebar-icons";
@@ -25,6 +25,7 @@ const glyphs = {
   heart: Heart,
   settings: SlidersHorizontal,
   sound: Volume2,
+  back: ArrowLeft,
   arrow: ArrowRight,
   close: X,
   check: Check

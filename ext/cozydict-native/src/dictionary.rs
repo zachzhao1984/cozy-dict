@@ -83,6 +83,7 @@ struct Entry {
     level: Option<String>,
     syllables: Option<String>,
     senses: Vec<Sense>,
+    word_family: Vec<FamilyEntry>,
     phrases: Vec<RelatedEntry>,
     collocations: Vec<RelatedEntry>,
     proper_names: Vec<RelatedEntry>,
@@ -92,6 +93,8 @@ struct Entry {
 #[serde(rename_all = "camelCase")]
 struct Sense {
     pos: Option<String>,
+    ipa_us: Option<String>,
+    ipa_uk: Option<String>,
     zh: Option<String>,
     zh_hant: Option<String>,
     en: Option<String>,
@@ -106,6 +109,12 @@ struct Example {
     en: String,
     zh: Option<String>,
     zh_hant: Option<String>,
+}
+
+#[derive(Serialize)]
+struct FamilyEntry {
+    word: String,
+    available: bool,
 }
 
 #[derive(Serialize)]
@@ -125,6 +134,8 @@ impl Sense {
             zh: row.get(2)?,
             zh_hant: row.get(3)?,
             en: row.get(4)?,
+            ipa_us: row.get(5)?,
+            ipa_uk: row.get(6)?,
             examples: Vec::new(),
             synonyms: Vec::new(),
             antonyms: Vec::new(),
@@ -136,19 +147,19 @@ fn load_entry(db: &Connection, layer: String, id: &str) -> Result<Entry> {
     let (head, senses) = match layer.as_str() {
         "core" | "gloss" | "inflection" => (
             "SELECT word, ipa_us, ipa_uk, level, syllables FROM entries WHERE id = ?1",
-            "SELECT sense_id, pos, zh, zh_hant, en_short FROM senses WHERE entry_id = ?1 ORDER BY idx",
+            "SELECT sense_id, pos, zh, zh_hant, en_short, ipa_us, ipa_uk FROM senses WHERE entry_id = ?1 ORDER BY idx",
         ),
         "phrase" => (
             "SELECT phrase, NULL, NULL, NULL, NULL FROM phrases WHERE id = ?1",
-            "SELECT sense_id, NULL, zh, zh_hant, en_short FROM phrase_senses WHERE phrase_id = ?1 ORDER BY idx",
+            "SELECT sense_id, pos, zh, zh_hant, en_short, NULL, NULL FROM phrase_senses WHERE phrase_id = ?1 ORDER BY idx",
         ),
         "proper" => (
             "SELECT COALESCE(display, word), NULL, NULL, NULL, NULL FROM proper WHERE id = ?1",
-            "SELECT NULL, type, zh, zh_hant, NULL FROM proper_names WHERE proper_id = ?1 ORDER BY idx",
+            "SELECT NULL, type, zh, zh_hant, NULL, NULL, NULL FROM proper_names WHERE proper_id = ?1 ORDER BY idx",
         ),
         "collocation" => (
             "SELECT collocation, NULL, NULL, NULL, NULL FROM collocations WHERE id = ?1",
-            "SELECT NULL, NULL, zh, zh_hant, NULL FROM collocations WHERE id = ?1",
+            "SELECT NULL, NULL, zh, zh_hant, NULL, NULL, NULL FROM collocations WHERE id = ?1",
         ),
         _ => return Err(format!("Unknown dictionary layer: {layer}").into()),
     };
@@ -162,6 +173,7 @@ fn load_entry(db: &Connection, layer: String, id: &str) -> Result<Entry> {
             syllables: row.get(4)?,
             layer,
             senses: Vec::new(),
+            word_family: Vec::new(),
             phrases: Vec::new(),
             collocations: Vec::new(),
             proper_names: Vec::new(),
@@ -185,6 +197,13 @@ fn load_entry(db: &Connection, layer: String, id: &str) -> Result<Entry> {
 
 fn load_sidebar(db: &Connection, entry: &mut Entry) -> rusqlite::Result<()> {
     let word = entry.word.to_lowercase();
+    let mut family = db.prepare_cached(
+        "SELECT j.value, EXISTS(SELECT 1 FROM lookup l WHERE l.key = lower(j.value))
+         FROM entries e, json_each(e.word_family) j WHERE e.id = ?1 ORDER BY j.key",
+    )?;
+    entry.word_family = family.query_map([&entry.id], |row| {
+        Ok(FamilyEntry { word: row.get(0)?, available: row.get(1)? })
+    })?.collect::<rusqlite::Result<_>>()?;
     entry.phrases = related_entries(
         db,
         "SELECT p.id, p.phrase, p.phrase, s.zh, s.zh_hant FROM phrases p

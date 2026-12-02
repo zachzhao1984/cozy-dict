@@ -5,6 +5,26 @@ import type { DictionaryState, Label } from "./state";
 import { Button, Label as FieldLabel, Note, PressRow, Section, Surface, TabBar, TabItem } from "./ui";
 
 type DetailProps = { entry: Entry; state: DictionaryState; label: Label };
+type SenseGroup = { pos: string | null; senses: Sense[] };
+
+function groupSenses(senses: Sense[]): SenseGroup[] {
+  const groups: SenseGroup[] = [];
+  for (const sense of senses) {
+    const pos = sense.pos?.trim().toLowerCase().replace(/\.$/, "") || null;
+    let group = groups.find((item) => item.pos === pos);
+    if (!group) {
+      group = { pos, senses: [] };
+      groups.push(group);
+    }
+    group.senses.push(sense);
+  }
+  return groups;
+}
+
+function groupIpa(group: SenseGroup | undefined, accent: "ipaUs" | "ipaUk", fallback: string | null): string | null {
+  const values = [...new Set((group?.senses ?? []).map((sense) => sense[accent]).filter((value): value is string => Boolean(value)))];
+  return values.length ? values.join("/ · /") : fallback;
+}
 
 const layerKeys = {
   core: "layerCore",
@@ -14,17 +34,6 @@ const layerKeys = {
   collocation: "layerCollocation",
   gloss: "layerGloss",
 } as const;
-
-/** A tab's short name: the first one or two glosses of the sense, in the definition language. */
-function senseName(sense: Sense, variant: Variant): string {
-  const zh = translate(sense, variant);
-  if (zh) {
-    const name = zh.split(/[,，、;；]/).map((part) => part.trim()).filter(Boolean).slice(0, 2).join("、");
-    return name.length > 14 ? `${name.slice(0, 13)}…` : name;
-  }
-  const en = sense.en ?? "";
-  return en.length > 28 ? `${en.slice(0, 27)}…` : en;
-}
 
 /** A sentence of the entry's examples, its headword emphasized the way the entry is. */
 function Sentence(props: { text: string; word: string }) {
@@ -64,16 +73,18 @@ function SpeechChip(props: DetailProps & { accent: Accent; ipa?: string | null }
   />;
 }
 
-function EntryHead(props: DetailProps) {
+function EntryHead(props: DetailProps & { group: () => SenseGroup | undefined }) {
   const { state, label: t } = props;
+  const ipaUs = () => groupIpa(props.group(), "ipaUs", props.entry.ipaUs);
+  const ipaUk = () => groupIpa(props.group(), "ipaUk", props.entry.ipaUk);
   const favorite = () => state.data().favorites.some(({ id }) => id === props.entry.id);
   return <View class="gap-1">
     <Text testID="entry-title" role="header" class="min-w-0 text-6xl font-bold tracking-tighter"
       style={{ color: token("foreground"), lineHeight: 76 }}>{props.entry.word}</Text>
     {props.entry.layer === "inflection" && <Note text={sentence("baseForm", state.term(), state.language())} />}
     <View class="mt-2 flex-row flex-wrap items-center gap-2">
-      {(props.entry.ipaUs || !props.entry.ipaUk) && <SpeechChip {...props} accent="en-US" ipa={props.entry.ipaUs} />}
-      {props.entry.ipaUk && <SpeechChip {...props} accent="en-GB" ipa={props.entry.ipaUk} />}
+      {(ipaUs() || !ipaUk()) && <SpeechChip {...props} accent="en-US" ipa={ipaUs()} />}
+      {ipaUk() && <SpeechChip {...props} accent="en-GB" ipa={ipaUk()} />}
       <Button
         testID="favorite-word"
         class="transition-colors duration-150 motion-reduce:transition-none"
@@ -88,26 +99,18 @@ function EntryHead(props: DetailProps) {
   </View>;
 }
 
-function SenseTabs(props: DetailProps) {
+function SenseTabs(props: DetailProps & { groups: SenseGroup[] }) {
   const { state, label: t } = props;
   return <View class="mt-7">
     <TabBar label={t("meanings")}>
-      {props.entry.senses.map((sense, index) => <TabItem
-        label={`${index + 1}. ${senseName(sense, state.variant())}`}
-        selected={state.selectedSense() === index}
-        onPress={() => state.selectedSense.set(index)}
+      {props.groups.map((group, index) => <TabItem
+        label={group.pos ? partOfSpeech(group.pos, state.language()) : t("otherPartOfSpeech")}
+        selected={state.selectedPart() === index}
+        onPress={() => state.selectedPart.set(index)}
       >
-        <View class="min-w-0 flex-row items-baseline gap-1.5">
-          <Text class="w-3.5 shrink-0 text-xs tabular-nums" style={{ color: token("muted-foreground") }}>{index + 1}</Text>
-          <View class="min-w-0 flex-1 gap-0.5">
-            <Text class="min-w-0 text-base font-semibold group-selected:text-primary" style={{ color: token("foreground") }}>
-              {senseName(sense, state.variant())}
-            </Text>
-            {sense.pos && <Text class="text-xs" style={{ color: token("muted-foreground") }}>
-              {partOfSpeech(sense.pos, state.language())}
-            </Text>}
-          </View>
-        </View>
+        <Text class="text-base font-semibold group-selected:text-primary" style={{ color: token("foreground") }}>
+          {group.pos ? partOfSpeech(group.pos, state.language()) : t("otherPartOfSpeech")}
+        </Text>
       </TabItem>)}
     </TabBar>
   </View>;
@@ -125,11 +128,10 @@ function RelationChips(props: { words: string[]; label: string; open: (word: str
 function SensePanel(props: DetailProps & { sense: Sense }) {
   const { state, label: t } = props;
   const chinese = () => translate(props.sense, state.variant());
-  return <View class="gap-6 pt-6">
+  return <Surface class="gap-6 p-5">
     <View class="gap-1.5">
-      <FieldLabel text={t("definition")} />
-      {props.sense.en && <Text class="text-2xl font-semibold leading-8 tracking-tight" style={{ color: token("foreground") }}>{props.sense.en}</Text>}
       {chinese() && <Text class="text-base leading-7" style={{ color: token("muted-foreground") }}>{chinese()}</Text>}
+      {props.sense.en && <Text class="text-base leading-7" style={{ color: token("muted-foreground") }}>{props.sense.en}</Text>}
     </View>
     {props.sense.examples.length > 0 && <View class="gap-2">
       <FieldLabel text={t("examples")} />
@@ -147,7 +149,7 @@ function SensePanel(props: DetailProps & { sense: Sense }) {
         {props.sense.synonyms.length > 0 && <RelationChips words={props.sense.synonyms} label={t("synonyms")} open={state.openWord} />}
         {props.sense.antonyms.length > 0 && <RelationChips words={props.sense.antonyms} label={t("antonyms")} open={state.openWord} />}
       </View>}
-  </View>;
+  </Surface>;
 }
 
 function RelatedRow(props: { item: RelatedEntry; open: (word: string) => void; variant: Variant }) {
@@ -181,6 +183,16 @@ function RelatedBlock(props: {
 function RelatedSidebar(props: DetailProps) {
   const { state, label: t } = props;
   return <View testID="related-sidebar" class="flex-row flex-wrap gap-3 lg:w-60 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:pt-1">
+    {props.entry.wordFamily.length > 0 && <Surface class="min-w-44 flex-1 gap-1 px-3.5 py-3 lg:w-full lg:flex-none">
+      <Section text={t("wordFamily")} />
+      {props.entry.wordFamily.map((item, index) => <View class={index > 0 ? "border-t pt-1.5" : ""} style={{ borderColor: token("border") }}>
+        {item.available
+          ? <PressRow label={item.word} onPress={() => void state.openWord(item.word)}>
+            <Text class="text-sm font-semibold" style={{ color: token("primary") }}>{item.word}</Text>
+          </PressRow>
+          : <Text class="px-2 py-1.5 text-sm" style={{ color: token("muted-foreground") }}>{item.word}</Text>}
+      </View>)}
+    </Surface>}
     {props.entry.phrases.length > 0 && <RelatedBlock title={t("phraseBlock")} items={props.entry.phrases}
       open={state.openWord} variant={state.variant()} />}
     {props.entry.collocations.length > 0 && <RelatedBlock title={t("collocationBlock")} items={props.entry.collocations}
@@ -192,7 +204,8 @@ function RelatedSidebar(props: DetailProps) {
 
 export function EntryView(props: DetailProps) {
   const { state, label: t } = props;
-  const sense = () => props.entry.senses[state.selectedSense()] ?? props.entry.senses[0];
+  const groups = () => groupSenses(props.entry.senses);
+  const group = () => groups()[state.selectedPart()] ?? groups()[0];
   return <Scroll class="min-h-0 flex-1" testID="word-scroll">
     <View class="flex-col gap-6 px-6 pt-7 pb-12 lg:flex-row lg:items-start lg:gap-8 lg:px-8">
       <View testID="entry-pane" class="min-w-0 flex-1">
@@ -204,15 +217,17 @@ export function EntryView(props: DetailProps) {
             onPress={() => state.selectEntry(index)}
           />)}
         </View>}
-        <EntryHead {...props} />
+        <EntryHead {...props} group={group} />
         {props.entry.senses.length > 0
           ? <>
-            <SenseTabs {...props} />
-            <SensePanel {...props} sense={sense()} />
+            <SenseTabs {...props} groups={groups()} />
+            <View class="gap-4 pt-6">
+              {(group()?.senses ?? []).map((sense) => <SensePanel {...props} sense={sense} />)}
+            </View>
           </>
           : <Note class="mt-6" text={t("emptyEntry")} />}
       </View>
-      {(props.entry.phrases.length > 0 || props.entry.collocations.length > 0 || props.entry.properNames.length > 0) && <RelatedSidebar {...props} />}
+      {(props.entry.wordFamily.length > 0 || props.entry.phrases.length > 0 || props.entry.collocations.length > 0 || props.entry.properNames.length > 0) && <RelatedSidebar {...props} />}
     </View>
   </Scroll>;
 }

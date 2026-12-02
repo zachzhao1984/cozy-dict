@@ -10,10 +10,17 @@ export interface Translation {
 
 export interface Sense extends Translation {
   pos: string | null;
+  ipaUs: string | null;
+  ipaUk: string | null;
   en: string | null;
   examples: (Translation & { en: string })[];
   synonyms: string[];
   antonyms: string[];
+}
+
+export interface FamilyEntry {
+  word: string;
+  available: boolean;
 }
 
 export interface RelatedEntry extends Translation {
@@ -31,6 +38,7 @@ export interface Entry {
   level: string | null;
   syllables: string | null;
   senses: Sense[];
+  wordFamily: FamilyEntry[];
   phrases: RelatedEntry[];
   collocations: RelatedEntry[];
   properNames: RelatedEntry[];

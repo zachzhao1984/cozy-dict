@@ -11,7 +11,7 @@ test("looks up real entries, examples and relations offline", async () => {
     modules: { "cozydict-native": { "DockIcon.set": () => {}, "Speech.speak": (word: string, accent: string) => { spoken.push([word, accent]); } } },
   });
   await app.setNetworkState({ kind: "none" });
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.type("id:search-input", "softw");
   await app.waitFor("label:software");
   await app.press("label:software");
@@ -36,7 +36,7 @@ test("looks up real entries, examples and relations offline", async () => {
 
 test("looks up a phrase inflection and its new bilingual example", async () => {
   const app = await open("./App.tsx", desktop);
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.type("id:search-input", "looked after");
   await app.submit("id:search-input");
   await app.waitFor("text:to take care of");
@@ -46,7 +46,7 @@ test("looks up a phrase inflection and its new bilingual example", async () => {
 
 test("shows multiple routes and reopens the selected entry from favorites", async () => {
   const app = await open("./App.tsx", desktop);
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   expect(app.shows("id:nav-lists")).toBe(false);
   expect(app.shows("id:add-to-list")).toBe(false);
   await app.type("id:search-input", " LEFT ");
@@ -75,7 +75,7 @@ test("loads legacy preferences, history and favorites and saves only supported d
     width: 780,
     storage: { "lexicon.user.v1": legacyJson },
   });
-  await app.waitFor("text:有韌性的, 適應力強的, 能迅速恢復的");
+  await app.waitFor("text:記錄, 記載");
   await app.press("id:nav-history");
   await app.waitFor("label:software");
   await app.press("id:nav-favorites");
@@ -103,10 +103,76 @@ test("loads legacy preferences, history and favorites and saves only supported d
   expect(app.storage()["lexicon.user.v1"]).toBe(legacyJson);
 });
 
+test("shows Chinese above English with matching definition styles", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:written information kept about something");
+  const chinese = "text:记录, 记载";
+  const english = "text:written information kept about something";
+  expect(app.layout(chinese)!.y).toBeLessThan(app.layout(english)!.y);
+  expect(app.spanStyle(chinese)!.fontSize).toBe(app.spanStyle(english)!.fontSize);
+  expect(app.spanStyle(chinese)!.color).toBe(app.spanStyle(english)!.color);
+  expect(app.shows("text:中英释义")).toBe(false);
+});
+
+test("shows word family members and opens an available derivative", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.waitFor("text:词族与派生");
+  expect(app.texts()).toContain("recorder");
+  expect(app.texts()).toContain("recording");
+  await app.press("label:recorder");
+  await app.waitFor("text:recorder");
+  expect(app.value("id:search-input")).toBe("recorder");
+});
+
+test("navigates visited words and records related lookups", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  expect(app.enabled("id:history-back")).toBe(false);
+  expect(app.enabled("id:history-forward")).toBe(false);
+  await app.press("label:recorder");
+  await app.waitFor("text:recorder");
+  await app.waitUntil(() => Boolean(JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.includes("recorder")));
+  await app.waitUntil(() => app.enabled("id:history-back"));
+  await app.press("id:history-back");
+  await app.waitUntil(() => app.enabled("id:history-forward"));
+  await app.waitFor("text:record");
+  expect(app.enabled("id:history-forward")).toBe(true);
+  await app.press("id:history-forward");
+  await app.waitFor("text:recorder");
+  await app.waitUntil(() => app.enabled("id:history-back"));
+  await app.press("id:history-back");
+  await app.waitFor("label:on record");
+  await app.press("label:on record");
+  await app.waitFor("text:on record");
+  await app.waitUntil(() => Boolean(JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.includes("on record")));
+  await app.waitUntil(() => app.enabled("id:history-back"));
+  expect(app.enabled("id:history-forward")).toBe(false);
+  await app.press("id:history-back");
+  await app.waitFor("label:keep a record");
+  await app.press("label:keep a record");
+  await app.waitFor("text:keep a record");
+  await app.waitUntil(() => Boolean(JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.includes("keep a record")));
+  const history = JSON.parse(app.storage()["lexicon.user.v2"]).history;
+  expect(history).toEqual(["keep a record", "on record", "recorder"]);
+});
+
+test("navigates back from an unsuccessful lookup", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.type("id:search-input", "zzqzzqzzqzzq");
+  await app.submit("id:search-input");
+  await app.waitFor("text:未找到「zzqzzqzzqzzq」。试试其他拼写或上方的搜索候选。");
+  expect(app.enabled("id:history-back")).toBe(true);
+  await app.press("id:history-back");
+  await app.waitUntil(() => app.enabled("id:history-forward"));
+  await app.press("id:history-forward");
+  await app.waitFor("text:未找到「zzqzzqzzqzzq」。试试其他拼写或上方的搜索候选。");
+});
+
 test("switches senses and shows the related blocks", async () => {
   const app = await open("./App.tsx", desktop);
-  await app.waitFor("text:resilient");
-  expect(app.shows("id:related-sidebar")).toBe(false);
+  await app.waitFor("text:record");
   await app.type("id:search-input", "bloom");
   await app.submit("id:search-input");
   await app.waitFor("text:a flower, or the time when flowers open");
@@ -115,18 +181,42 @@ test("switches senses and shows the related blocks", async () => {
   expect(app.texts()).toContain("Bloomberg");
   expect(app.shows("text:搭配")).toBe(false);
   expect(app.shows("text:反义词")).toBe(false);
-  await app.press("label:3. 繁荣、兴旺");
+  await app.press("label:动词");
   await app.waitFor("text:to become healthy, happy or successful");
+  expect(app.texts()).toContain("to produce flowers");
   expect(app.shows("text:a flower, or the time when flowers open")).toBe(false);
   expect(app.texts()).toContain("繁荣, 兴旺, 茁壮成长");
   expect(app.texts()).toContain("反义词");
-  await app.press("label:1. 花、花朵");
+  await app.press("label:名词");
   await app.waitFor("text:a flower, or the time when flowers open");
+});
+
+test("changes pronunciation with the part of speech", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.type("id:search-input", "record");
+  await app.submit("id:search-input");
+  await app.waitFor("label:美 /ˈrɛkɚd/");
+  expect(app.texts()).toContain("written information kept about something");
+  expect(app.texts()).toContain("the best result ever achieved");
+  await app.press("label:动词");
+  await app.waitFor("label:美 /rɪˈkɔrd/");
+  expect(app.texts()).toContain("to write down information to keep");
+  expect(app.texts()).toContain("to store sound or pictures");
+  expect(app.shows("text:written information kept about something")).toBe(false);
+  await app.press("label:名词");
+  await app.waitFor("label:美 /ˈrɛkɚd/");
+  await app.press("id:clear-search");
+  await app.type("id:search-input", "lead");
+  await app.submit("id:search-input");
+  await app.waitFor("label:美 /lid/");
+  await app.press("label:名词");
+  await app.waitFor("label:美 /lid/ · /lɛd/");
 });
 
 test("lays out the sense controls, the favorite and the related blocks", async () => {
   const app = await open("./App.tsx", { ...desktop, colorScheme: "light" });
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.type("id:search-input", "bloom");
   await app.submit("id:search-input");
   await app.waitFor("text:a flower, or the time when flowers open");
@@ -145,8 +235,10 @@ test("lays out the sense controls, the favorite and the related blocks", async (
   expect(app.layout("id:search-input")!.y).toBeGreaterThanOrEqual(12);
   expect(app.layout("id:submit-search")!.y).toBeGreaterThanOrEqual(14);
   expect(app.layout("id:clear-search")!.x).toBeLessThan(app.layout("id:submit-search")!.x);
-  // The field is a short pill: about 576 wide, its text inset from both ends.
-  expect(app.layout("id:search-input")!.width).toBeLessThanOrEqual(500);
+  // The field is a short pill, with room to its right for back and forward.
+  expect(app.layout("id:search-input")!.width).toBeLessThanOrEqual(320);
+  expect(app.layout("id:history-back")!.x).toBeGreaterThan(app.layout("id:submit-search")!.x);
+  expect(app.layout("id:history-forward")!.x).toBeGreaterThan(app.layout("id:history-back")!.x);
   expect(app.layout("id:sidebar-brand")!.y).toBeGreaterThanOrEqual(56);
   // The related blocks sit beside the entry, inside the same row.
   expect(related.x).toBeGreaterThan(entry.x + entry.width - 1);
@@ -172,11 +264,11 @@ test("lays out the sense controls, the favorite and the related blocks", async (
 
 test("keeps the sense controls usable with reduced motion", async () => {
   const app = await open("./App.tsx", { ...desktop, reducedMotion: true });
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.type("id:search-input", "left");
   await app.submit("id:search-input");
   await app.waitFor("text:on the side of the body where the heart is");
-  await app.press("label:2. 向左、往左");
+  await app.press("label:副词");
   await app.waitFor("text:towards the left side");
   expect(app.texts()).toContain("向左, 往左");
   expect(app.texts()).toContain("left wing");
@@ -184,7 +276,7 @@ test("keeps the sense controls usable with reduced motion", async () => {
 
 test("applies the theme, the interface language and the definition language on their own", async () => {
   const app = await open("./App.tsx", desktop);
-  await app.waitFor("text:有韧性的, 适应力强的, 能迅速恢复的");
+  await app.waitFor("text:记录, 记载");
   await app.press("id:nav-settings");
 
   // Theme: fixed light, fixed dark, then the system's.
@@ -204,8 +296,8 @@ test("applies the theme, the interface language and the definition language on t
   expect(app.texts()).toContain("Definition and example language");
   expect(app.texts()).toContain("Dictionary data");
   await app.press("id:nav-search");
-  await app.waitFor("text:有韧性的, 适应力强的, 能迅速恢复的");
-  expect(app.texts()).toContain("Definition");
+  await app.waitFor("text:记录, 记载");
+  expect(app.shows("text:Definition")).toBe(false);
   expect(app.texts()).toContain("Examples");
   expect(app.shows("text:Not recorded")).toBe(false);
 
@@ -213,8 +305,8 @@ test("applies the theme, the interface language and the definition language on t
   await app.press("id:nav-settings");
   await app.press("id:traditional");
   await app.press("id:nav-search");
-  await app.waitFor("text:有韌性的, 適應力強的, 能迅速恢復的");
-  expect(app.texts()).toContain("Definition");
+  await app.waitFor("text:記錄, 記載");
+  expect(app.shows("text:Definition")).toBe(false);
   await app.press("id:nav-settings");
   await app.press("id:interface-hant");
   await app.waitFor("text:釋義和例句語言");
@@ -249,7 +341,7 @@ test("starts with the saved theme and interface language", async () => {
 test("persists the selected sidebar icon", async () => {
   const icons: string[] = [];
   const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": { "DockIcon.set": (icon: string) => { icons.push(icon); } } } });
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.press("id:sidebar-icon-gray");
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").sidebarIcon === "gray");
@@ -258,7 +350,7 @@ test("persists the selected sidebar icon", async () => {
   const restoredIcons: string[] = [];
   const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": stored },
     modules: { "cozydict-native": { "DockIcon.set": (icon: string) => { restoredIcons.push(icon); } } } });
-  await reopened.waitFor("text:resilient");
+  await reopened.waitFor("text:record");
   await reopened.press("id:nav-settings");
   expect(restoredIcons).toEqual(["gray"]);
   expect(reopened.viewStyle("id:sidebar-icon-gray")!.backgroundColor).toBe("#e7eeffff");
@@ -271,7 +363,7 @@ test("does not read selected text without accessibility permission", async () =>
     "DockIcon.set": () => {}, "Selection.requestPermission": () => false,
     "Selection.trusted": () => false, "Selection.read": () => { reads++; return null; },
   } } });
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.press("id:selection-on");
   await app.waitFor("text:请在系统设置 → 隐私与安全性 → 辅助功能中允许 Cozydict。");
@@ -288,7 +380,7 @@ test("looks up selected text without saving it to history", async () => {
     "Selection.trusted": () => true,
     "Selection.read": () => { selectionReads++; return JSON.stringify({ text: "global", pid: 42, x: 100, y: 100 }); },
   } } });
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   expect(selectionReads).toBe(0);
   await app.press("id:nav-settings");
   await app.press("id:selection-on");
@@ -305,7 +397,7 @@ test("looks up selected text without saving it to history", async () => {
 
 test("gives headword descenders room", async () => {
   const app = await open("./App.tsx", desktop);
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.type("id:search-input", "global");
   await app.submit("id:search-input");
   await app.waitFor("id:entry-title");
@@ -317,7 +409,7 @@ test("gives headword descenders room", async () => {
 
 test("explains why updates are unavailable during development", async () => {
   const app = await open("./App.tsx", desktop);
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
   expect(app.texts()).toContain("Cozydict 1.0.1");
@@ -329,7 +421,7 @@ test("remembers whether the menu bar icon is visible", async () => {
     ...desktop.modules,
     "nsh/desktop": { "Tray.set": (tray: { menu: { label: string; onSelect: () => void }[] } | null) => { trayUpdates.push(tray); } },
   } });
-  await app.waitFor("text:resilient");
+  await app.waitFor("text:record");
   await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
   const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
   expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings"]);
@@ -340,7 +432,7 @@ test("remembers whether the menu bar icon is visible", async () => {
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").showMenuBarIcon === false);
   const saved = app.storage()["lexicon.user.v2"];
   const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": saved } });
-  await reopened.waitFor("text:resilient");
+  await reopened.waitFor("text:record");
   await reopened.press("id:nav-settings");
   expect(reopened.viewStyle("id:menu-bar-hide")!.backgroundColor).toBe("#fdfdffff");
   await reopened.press("id:menu-bar-show");
