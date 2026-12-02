@@ -271,12 +271,34 @@ test("switches senses and shows the related blocks", async () => {
   await app.waitFor("text:a flower, or the time when flowers open");
 });
 
+test("shows available inflections before the part-of-speech tabs", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.type("id:search-input", "resume");
+  await app.submit("id:search-input");
+  await app.waitFor("text:resumed · 过去式");
+  for (const text of ["resumes · 复数", "resumes · 三单", "resumed · 过去分词", "resuming · 现在分词"]) {
+    expect(app.texts()).toContain(text);
+  }
+  expect(app.layout("id:inflections")!.y).toBeLessThan(app.layout("label:动词")!.y);
+  await app.press("id:clear-search");
+  await app.type("id:search-input", "software");
+  await app.submit("id:search-input");
+  await app.waitFor("text:programs used by a computer");
+  expect(app.shows("id:inflections")).toBe(false);
+});
+
 test("changes pronunciation with the part of speech", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
   await app.type("id:search-input", "record");
   await app.submit("id:search-input");
   await app.waitFor("label:美 /ˈrɛkɚd/");
+  expect(app.texts()).toContain("美 /ˈrɛkɚd/");
+  expect(app.texts()).toContain("美 /rɪˈkɔrd/");
+  expect(app.texts()).toContain("英 /ˈrekɔːd/");
+  expect(app.texts()).toContain("英 /rɪˈkɔːd/");
+  expect(app.layout("label:名词 >> text:美 /ˈrɛkɚd/")!.y).toBe(app.layout("label:名词 >> text:英 /ˈrekɔːd/")!.y);
   expect(app.texts()).toContain("written information kept about something");
   expect(app.texts()).toContain("the best result ever achieved");
   await app.press("label:动词");

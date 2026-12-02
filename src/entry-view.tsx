@@ -1,6 +1,6 @@
 import { Scroll, Text, token, View } from "nsh";
 import { partOfSpeech, sentence } from "./copy";
-import { translate, type Accent, type Entry, type RelatedEntry, type Sense, type Variant } from "./dictionary";
+import { translate, type Accent, type Entry, type InflectionKind, type RelatedEntry, type Sense, type Variant } from "./dictionary";
 import type { DictionaryState, Label } from "./state";
 import { Button, FavoriteButton, GrammarTag, Label as FieldLabel, LevelTag, Note, PressRow, Section, SenseNumber, Surface, TabBar, TabItem } from "./ui";
 
@@ -25,6 +25,16 @@ function groupIpa(group: SenseGroup | undefined, accent: "ipaUs" | "ipaUk", fall
   const values = [...new Set((group?.senses ?? []).map((sense) => sense[accent]).filter((value): value is string => Boolean(value)))];
   return values.length ? values.join("/ · /") : fallback;
 }
+
+const inflectionLabels = [
+  ["plural", "inflectionPlural"],
+  ["third_person", "inflectionThirdPerson"],
+  ["past", "inflectionPast"],
+  ["past_participle", "inflectionPastParticiple"],
+  ["present_participle", "inflectionPresentParticiple"],
+  ["comparative", "inflectionComparative"],
+  ["superlative", "inflectionSuperlative"],
+] as const satisfies readonly (readonly [InflectionKind, Parameters<Label>[0]])[];
 
 const examLabels = {
   zk: "examZk", gk: "examGk", cet4: "examCet4", cet6: "examCet6", ky: "examKy",
@@ -55,7 +65,7 @@ function Sentence(props: { text: string; word: string }) {
     if (from < props.text.length) pieces.push({ text: props.text.slice(from), hit: false });
     return pieces;
   };
-  return <Text class="text-lg leading-7" style={{ color: token("foreground") }}>
+  return <Text class="text-base leading-6" style={{ color: token("foreground") }}>
     {pieces().map((piece) => piece.hit
       ? <Text class="font-bold" style={{ color: token("primary") }}>{piece.text}</Text>
       : piece.text)}
@@ -103,6 +113,17 @@ function EntryHead(props: DetailProps & { group: () => SenseGroup | undefined })
   </View>;
 }
 
+function Inflections(props: DetailProps) {
+  const forms = () => inflectionLabels.filter(([kind]) => Boolean(props.entry.inflections[kind]));
+  return <>
+    {forms().length > 0 && <View testID="inflections" class="mt-6 flex-row flex-wrap gap-x-4 gap-y-1">
+      {forms().map(([kind, label]) => <Text class="text-sm leading-6" style={{ color: token("muted-foreground") }}>
+        {`${props.entry.inflections[kind]} · ${props.label(label)}`}
+      </Text>)}
+    </View>}
+  </>;
+}
+
 function SenseTabs(props: DetailProps & { groups: SenseGroup[] }) {
   const { state, label: t } = props;
   return <View class="mt-7">
@@ -112,9 +133,17 @@ function SenseTabs(props: DetailProps & { groups: SenseGroup[] }) {
         selected={state.selectedPart() === index}
         onPress={() => state.selectedPart.set(index)}
       >
-        <Text class="text-base font-semibold group-selected:text-primary" style={{ color: token("foreground") }}>
-          {group.pos ? partOfSpeech(group.pos, state.language()) : t("otherPartOfSpeech")}
-        </Text>
+        <View class="min-w-0 flex-row flex-wrap items-center gap-x-2">
+          <Text class="text-base font-semibold group-selected:text-primary" style={{ color: token("foreground") }}>
+            {group.pos ? partOfSpeech(group.pos, state.language()) : t("otherPartOfSpeech")}
+          </Text>
+          {groupIpa(group, "ipaUs", props.entry.ipaUs) && <Text class="text-xs leading-5" style={{ color: token("muted-foreground") }}>
+            {`${t("us")} /${groupIpa(group, "ipaUs", props.entry.ipaUs)}/`}
+          </Text>}
+          {groupIpa(group, "ipaUk", props.entry.ipaUk) && <Text class="text-xs leading-5" style={{ color: token("muted-foreground") }}>
+            {`${t("uk")} /${groupIpa(group, "ipaUk", props.entry.ipaUk)}/`}
+          </Text>}
+        </View>
       </TabItem>)}
     </TabBar>
   </View>;
@@ -150,7 +179,7 @@ function SensePanel(props: DetailProps & { sense: Sense; number: number }) {
         <View class="min-w-0 flex-1 gap-0.5">
           <Sentence text={example.en} word={props.entry.word} />
           {translate(example, state.variant()) &&
-            <Text class="text-base leading-6" style={{ color: token("muted-foreground") }}>{translate(example, state.variant())}</Text>}
+            <Text class="text-sm leading-6" style={{ color: token("muted-foreground") }}>{translate(example, state.variant())}</Text>}
         </View>
       </Surface>)}
     </View>}
@@ -228,6 +257,7 @@ export function EntryView(props: DetailProps) {
           />)}
         </View>}
         <EntryHead {...props} group={group} />
+        <Inflections {...props} />
         {props.entry.senses.length > 0
           ? <>
             <SenseTabs {...props} groups={groups()} />

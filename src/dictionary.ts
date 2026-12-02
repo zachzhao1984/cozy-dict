@@ -2,6 +2,7 @@ import { Dictionary, Speech } from "cozydict-native";
 
 export type Variant = "simplified" | "traditional";
 export type Accent = "en-US" | "en-GB";
+export type InflectionKind = "plural" | "third_person" | "past" | "past_participle" | "present_participle" | "comparative" | "superlative";
 
 export interface Translation {
   zh: string | null;
@@ -38,6 +39,7 @@ export interface Entry {
   ipaUk: string | null;
   level: string | null;
   examTags: string[];
+  inflections: Partial<Record<InflectionKind, string>>;
   syllables: string | null;
   senses: Sense[];
   wordFamily: FamilyEntry[];
