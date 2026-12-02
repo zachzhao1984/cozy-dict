@@ -112,6 +112,10 @@ test("shows Chinese above English with matching definition styles", async () => 
   expect(app.spanStyle(chinese)!.fontSize).toBe(app.spanStyle(english)!.fontSize);
   expect(app.spanStyle(chinese)!.color).toBe(app.spanStyle(english)!.color);
   expect(app.shows("text:中英释义")).toBe(false);
+  await app.waitFor("text:[C]");
+  expect(app.layout("text:[C] >> nth=0")!.x).toBeLessThan(app.layout(chinese)!.x);
+  await app.press("label:动词");
+  await app.waitFor("text:[vt.]");
 });
 
 test("shows word family members and opens an available derivative", async () => {
@@ -176,6 +180,7 @@ test("switches senses and shows the related blocks", async () => {
   await app.type("id:search-input", "bloom");
   await app.submit("id:search-input");
   await app.waitFor("text:a flower, or the time when flowers open");
+  expect(app.texts()).toContain("[C,U]");
   expect(app.texts()).toContain("短语");
   expect(app.texts()).toContain("in bloom");
   expect(app.texts()).toContain("Bloomberg");
@@ -183,6 +188,7 @@ test("switches senses and shows the related blocks", async () => {
   expect(app.shows("text:反义词")).toBe(false);
   await app.press("label:动词");
   await app.waitFor("text:to become healthy, happy or successful");
+  expect(app.texts()).toContain("[vi.]");
   expect(app.texts()).toContain("to produce flowers");
   expect(app.shows("text:a flower, or the time when flowers open")).toBe(false);
   expect(app.texts()).toContain("繁荣, 兴旺, 茁壮成长");

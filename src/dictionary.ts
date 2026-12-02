@@ -12,6 +12,7 @@ export interface Sense extends Translation {
   pos: string | null;
   ipaUs: string | null;
   ipaUk: string | null;
+  grammarTag: string | null;
   en: string | null;
   examples: (Translation & { en: string })[];
   synonyms: string[];

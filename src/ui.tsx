@@ -207,6 +207,11 @@ export function Section(props: { text: string; class?: string }) {
   return <Text role="header" class={`text-base font-semibold ${props.class ?? ""}`} style={{ color: color("foreground") }}>{props.text}</Text>;
 }
 
+/** A compact dictionary grammar label alongside a definition. */
+export function GrammarTag(props: { text: string }) {
+  return <Text class="shrink-0 text-xs font-semibold leading-7" style={{ color: color("primary") }}>[{props.text}]</Text>;
+}
+
 /** A label above a group of content. */
 export function Label(props: { text: string }) {
   return <Text class="text-sm font-semibold" style={{ color: color("foreground") }}>{props.text}</Text>;

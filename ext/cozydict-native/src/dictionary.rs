@@ -95,6 +95,7 @@ struct Sense {
     pos: Option<String>,
     ipa_us: Option<String>,
     ipa_uk: Option<String>,
+    grammar_tag: Option<String>,
     zh: Option<String>,
     zh_hant: Option<String>,
     en: Option<String>,
@@ -136,6 +137,7 @@ impl Sense {
             en: row.get(4)?,
             ipa_us: row.get(5)?,
             ipa_uk: row.get(6)?,
+            grammar_tag: row.get(7)?,
             examples: Vec::new(),
             synonyms: Vec::new(),
             antonyms: Vec::new(),
@@ -147,19 +149,19 @@ fn load_entry(db: &Connection, layer: String, id: &str) -> Result<Entry> {
     let (head, senses) = match layer.as_str() {
         "core" | "gloss" | "inflection" => (
             "SELECT word, ipa_us, ipa_uk, level, syllables FROM entries WHERE id = ?1",
-            "SELECT sense_id, pos, zh, zh_hant, en_short, ipa_us, ipa_uk FROM senses WHERE entry_id = ?1 ORDER BY idx",
+            "SELECT sense_id, pos, zh, zh_hant, en_short, ipa_us, ipa_uk, grammar_tag FROM senses WHERE entry_id = ?1 ORDER BY idx",
         ),
         "phrase" => (
             "SELECT phrase, NULL, NULL, NULL, NULL FROM phrases WHERE id = ?1",
-            "SELECT sense_id, pos, zh, zh_hant, en_short, NULL, NULL FROM phrase_senses WHERE phrase_id = ?1 ORDER BY idx",
+            "SELECT sense_id, pos, zh, zh_hant, en_short, NULL, NULL, NULL FROM phrase_senses WHERE phrase_id = ?1 ORDER BY idx",
         ),
         "proper" => (
             "SELECT COALESCE(display, word), NULL, NULL, NULL, NULL FROM proper WHERE id = ?1",
-            "SELECT NULL, type, zh, zh_hant, NULL, NULL, NULL FROM proper_names WHERE proper_id = ?1 ORDER BY idx",
+            "SELECT NULL, type, zh, zh_hant, NULL, NULL, NULL, NULL FROM proper_names WHERE proper_id = ?1 ORDER BY idx",
         ),
         "collocation" => (
             "SELECT collocation, NULL, NULL, NULL, NULL FROM collocations WHERE id = ?1",
-            "SELECT NULL, NULL, zh, zh_hant, NULL, NULL, NULL FROM collocations WHERE id = ?1",
+            "SELECT NULL, NULL, zh, zh_hant, NULL, NULL, NULL, NULL FROM collocations WHERE id = ?1",
         ),
         _ => return Err(format!("Unknown dictionary layer: {layer}").into()),
     };
