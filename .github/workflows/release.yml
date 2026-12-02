@@ -14,21 +14,30 @@ env:
 
 jobs:
   package:
+    name: Package ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
+          - name: linux-x86_64
+            os: ubuntu-24.04
             target: linux
             nsh_asset: nsh-linux-x86_64.tar.gz
-          - os: windows-2022
+          - name: windows-x86_64
+            os: windows-2022
             target: windows
             nsh_asset: nsh-windows-x86_64.zip
-          - os: macos-15
+          - name: macos-arm64
+            os: macos-15
             target: macos
+            macos_arch: arm64
+            archive_arch: aarch64
             nsh_asset: nsh-macos-arm64.tar.gz
-          - os: macos-15-intel
+          - name: macos-intel
+            os: macos-15-intel
             target: macos
+            macos_arch: x86_64
+            archive_arch: x86_64
             nsh_asset: nsh-macos-x86_64.tar.gz
     runs-on: ${{ matrix.os }}
     defaults:
@@ -68,10 +77,30 @@ jobs:
       - name: Package
         env:
           TARGET: ${{ matrix.target }}
-        run: nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
+          MACOS_ARCH: ${{ matrix.macos_arch }}
+        run: |
+          if [ "$TARGET" = macos ]; then
+            nsh package --target macos --arch "$MACOS_ARCH" --out "$RUNNER_TEMP/package"
+          else
+            nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
+          fi
+      - name: Verify macOS package architecture
+        if: matrix.target == 'macos'
+        env:
+          MACOS_ARCH: ${{ matrix.macos_arch }}
+          ARCHIVE_ARCH: ${{ matrix.archive_arch }}
+        run: |
+          version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
+          archive="$RUNNER_TEMP/package/Cozydict-$version-macos-$ARCHIVE_ARCH.tar.gz"
+          test -f "$archive"
+          mkdir -p "$RUNNER_TEMP/package-check"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/package-check"
+          actual=$(lipo -archs "$RUNNER_TEMP/package-check/Cozydict.app/Contents/MacOS/Cozydict")
+          echo "Package architecture: $actual (expected $MACOS_ARCH)"
+          test "$actual" = "$MACOS_ARCH"
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.nsh_asset }}
+          name: desktop-${{ matrix.name }}
           path: |
             ${{ runner.temp }}/package/*-linux-*.tar.gz
             ${{ runner.temp }}/package/*-macos-*.tar.gz
