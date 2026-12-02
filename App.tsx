@@ -147,6 +147,7 @@ function App() {
         menu: [
           { label: "Open Cozydict", onSelect: show },
           { label: "Settings", onSelect: () => { state.navigate("settings"); show(); } },
+          { label: "Quit", onSelect: () => Application.quit() },
         ],
       } : null);
     });

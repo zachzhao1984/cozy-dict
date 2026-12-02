@@ -528,7 +528,7 @@ test("remembers whether the menu bar icon is visible", async () => {
   await app.waitFor("text:record");
   await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
   const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
-  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings"]);
+  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Quit"]);
   await app.press("id:nav-settings");
   await app.waitFor("text:菜单栏图标");
   await app.press("id:menu-bar-hide");
