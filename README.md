@@ -12,7 +12,7 @@ nsh test
 nsh run
 ```
 
-在目标平台构建分发包，例如在 macOS 上运行 `nsh package --target macos`。Windows 和 Linux 使用各自的目标参数。本机语音使用 macOS `AVSpeechSynthesizer`、Windows `System.Speech` 或 Linux `eSpeak NG`（兼容 `eSpeak`）。美式和英式发音取决于设备上可用的语音，Linux 需要预先安装其中一种引擎。
+在目标平台构建分发包，例如在 macOS 上运行 `nsh package --target macos`。Windows 和 Linux 使用各自的目标参数。发音优先使用微软 Edge 在线语音，无法连接时回退到本机语音（macOS `AVSpeechSynthesizer`、Windows `System.Speech` 或 Linux `eSpeak NG`，兼容 `eSpeak`）。在线发音会将所请求的词句发送给微软。离线美式和英式发音取决于设备上可用的语音，Linux 需要预先安装其中一种引擎。
 
 ## 应用更新
 

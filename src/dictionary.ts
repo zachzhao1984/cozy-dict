@@ -1,4 +1,5 @@
 import { Dictionary, Speech } from "cozydict-native";
+import { Sound, network } from "nsh";
 
 export type Variant = "simplified" | "traditional";
 export type Accent = "en-US" | "en-GB";
@@ -64,6 +65,19 @@ export function translate(value: Translation, variant: Variant): string | null {
   return variant === "traditional" ? value.zhHant || value.zh : value.zh || value.zhHant;
 }
 
-export function pronounce(word: string, accent: Accent): Promise<void> {
-  return Speech.speak(word, accent);
+export async function pronounce(word: string, accent: Accent): Promise<void> {
+  if (!network().online) return Speech.speak(word, accent);
+  try {
+    const audio = await Speech.synthesize(word, accent);
+    const sound = await Sound.load(audio);
+    try {
+      sound.play();
+      await new Promise<void>((resolve) => setTimeout(resolve, Math.ceil(sound.duration * 1_000)));
+    } finally {
+      sound.dispose();
+    }
+  } catch (error) {
+    console.warn("Online pronunciation unavailable; using system voice", error);
+    await Speech.speak(word, accent);
+  }
 }

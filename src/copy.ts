@@ -115,9 +115,9 @@ export const copy = {
   },
   pronunciation: { en: "Pronunciation", zh: "发音", hant: "發音" },
   pronunciationNote: {
-    en: "Uses the system's English voice. Press a pronunciation chip to hear the US or UK form.",
-    zh: "使用本机英语语音。点击词条的音标按钮可播放美式或英式发音。",
-    hant: "使用本機英語語音。點擊詞條的音標按鈕可播放美式或英式發音。",
+    en: "Uses Microsoft Edge's online voices; falls back to an installed system voice when unavailable.",
+    zh: "优先使用微软 Edge 在线语音；不可用时使用系统语音。",
+    hant: "優先使用微軟 Edge 線上語音；無法使用時改用系統語音。",
   },
   appUpdates: { en: "App updates", zh: "应用更新", hant: "應用程式更新" },
   checkUpdates: { en: "Check for updates", zh: "检查更新", hant: "檢查更新" },

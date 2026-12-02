@@ -6,14 +6,74 @@ use std::sync::Mutex;
 #[cfg(target_os = "macos")]
 static MACOS_SPEECH: Mutex<()> = Mutex::new(());
 
-pub fn speak(text: &str, accent: &str) -> Result<(), String> {
+fn validate(text: &str, accent: &str) -> Result<(), String> {
     if text.trim().is_empty() || text.len() > 2_048 || text.contains('\0') {
         return Err("Invalid pronunciation text".into());
     }
     if !matches!(accent, "en-US" | "en-GB") {
         return Err("Unsupported pronunciation accent".into());
     }
+    Ok(())
+}
+
+pub fn speak(text: &str, accent: &str) -> Result<(), String> {
+    validate(text, accent)?;
     speak_on_desktop(text, accent)
+}
+
+pub fn synthesize_online(text: &str, accent: &str) -> Result<Vec<u8>, String> {
+    use edge_tts_rust::{EdgeTtsClient, SpeakOptions, DEFAULT_OUTPUT_FORMAT_MP3};
+    use std::time::Duration;
+
+    validate(text, accent)?;
+    let voice = if accent == "en-US" { "en-US-AriaNeural" } else { "en-GB-SoniaNeural" };
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| error.to_string())?;
+    runtime.block_on(async {
+        let client = EdgeTtsClient::builder()
+            .connect_timeout(Duration::from_secs(3))
+            .receive_timeout(Duration::from_secs(5))
+            .ws_pool_size(0)
+            .ws_warmup(false)
+            .build()
+            .map_err(|error| error.to_string())?;
+        let options = SpeakOptions {
+            voice: voice.into(),
+            output_format: DEFAULT_OUTPUT_FORMAT_MP3.into(),
+            ..SpeakOptions::default()
+        };
+        let result = tokio::time::timeout(Duration::from_secs(8), client.synthesize(text, options))
+            .await
+            .map_err(|_| "Online pronunciation timed out".to_owned())?
+            .map_err(|error| error.to_string())?;
+        if result.audio.is_empty() || result.audio.len() > 8 * 1024 * 1024 {
+            return Err("Invalid online pronunciation audio".into());
+        }
+        Ok(result.audio.to_vec())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::synthesize_online;
+
+    #[test]
+    fn rejects_invalid_online_input_before_network_access() {
+        assert!(synthesize_online("", "en-US").is_err());
+        assert!(synthesize_online("hello", "fr-FR").is_err());
+        assert!(synthesize_online("hello\0world", "en-GB").is_err());
+    }
+
+    #[test]
+    #[ignore = "requires access to Microsoft's online speech service"]
+    fn edge_synthesizes_both_english_accents() {
+        for accent in ["en-US", "en-GB"] {
+            let audio = synthesize_online("hello", accent).unwrap();
+            assert!(audio.len() > 1000, "empty or truncated audio for {accent}");
+        }
+    }
 }
 
 #[cfg(target_os = "macos")]

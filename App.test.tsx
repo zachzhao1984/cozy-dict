@@ -34,6 +34,23 @@ test("looks up real entries, examples and relations offline", async () => {
   expect(app.value("id:search-input")).toBe("hardware");
 });
 
+test("falls back to system speech when online synthesis fails", async () => {
+  const calls: string[] = [];
+  const app = await open("./App.tsx", {
+    ...desktop,
+    modules: { "cozydict-native": {
+      "DockIcon.set": () => {},
+      "Speech.synthesize": (_word: string, accent: string) => { calls.push(`online:${accent}`); throw new Error("offline"); },
+      "Speech.speak": (_word: string, accent: string) => { calls.push(`system:${accent}`); },
+    } },
+  });
+  await app.setNetworkState({ kind: "wifi" });
+  await app.waitFor("text:record");
+  await app.press("id:speak-en-US");
+  await app.waitUntil(() => calls.length === 2);
+  expect(calls).toEqual(["online:en-US", "system:en-US"]);
+});
+
 test("looks up a phrase inflection and its new bilingual example", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
@@ -520,7 +537,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.1.1");
+  expect(app.texts()).toContain("Cozydict 1.1.2");
 });
 
 test("remembers whether the menu bar icon is visible", async () => {

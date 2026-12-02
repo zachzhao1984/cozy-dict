@@ -96,6 +96,13 @@ pub struct Speech;
 
 #[module]
 impl Speech {
+    /// Synthesizes an English pronunciation as MP3 audio.
+    pub async fn synthesize(text: String, accent: String) -> Result<Vec<u8>, String> {
+        blocking(move || speech::synthesize_online(&text, &accent))
+            .await
+            .map_err(|error| error.to_string())?
+    }
+
     /// Plays a word in the selected English accent and resolves after playback.
     pub async fn speak(text: String, accent: String) -> Result<(), String> {
         blocking(move || speech::speak(&text, &accent))
