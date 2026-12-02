@@ -499,11 +499,12 @@ test("does not read selected text without accessibility permission", async () =>
 
 test("looks up selected text without saving it to history", async () => {
   let selectionReads = 0;
+  let selectionY = 100;
   const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
     "DockIcon.set": () => {},
     "Selection.requestPermission": () => true,
     "Selection.trusted": () => true,
-    "Selection.read": () => { selectionReads++; return JSON.stringify({ text: "global", pid: 42, x: 100, y: 100 }); },
+    "Selection.read": () => { selectionReads++; return JSON.stringify({ text: "global", pid: 42, x: 100, y: selectionY, width: 60, height: 20 }); },
   } } });
   await app.waitFor("text:record");
   expect(selectionReads).toBe(0);
@@ -511,6 +512,11 @@ test("looks up selected text without saving it to history", async () => {
   await app.press("id:selection-on");
   await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
   await app.waitFor("text:affecting the whole world");
+  await app.waitFor("id:selection-ipa-us");
+  await app.waitFor("id:selection-ipa-uk");
+  expect(app.window("selection-lookup").state()!.bounds.origin).toEqual({ x: 100, y: 128 });
+  selectionY = 950;
+  await app.waitUntil(() => app.window("selection-lookup").state()?.bounds.origin.y === 702);
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").selectionLookup === true);
   expect(JSON.parse(app.storage()["lexicon.user.v2"]).history).toEqual([]);
   await app.press("id:selection-off");

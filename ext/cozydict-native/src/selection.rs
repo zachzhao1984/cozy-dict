@@ -18,6 +18,14 @@ mod macos {
             attribute: CFRef,
             value: *mut CFRef,
         ) -> i32;
+        fn AXUIElementCopyParameterizedAttributeValue(
+            element: CFRef,
+            attribute: CFRef,
+            parameter: CFRef,
+            value: *mut CFRef,
+        ) -> i32;
+        fn AXValueGetTypeID() -> usize;
+        fn AXValueGetValue(value: CFRef, value_type: i32, output: *mut c_void) -> bool;
         fn AXUIElementGetPid(element: CFRef, pid: *mut i32) -> i32;
         fn AXUIElementSetMessagingTimeout(element: CFRef, timeout: f32) -> i32;
     }
@@ -45,9 +53,20 @@ mod macos {
         ) -> CFRef;
     }
     #[repr(C)]
+    #[derive(Clone, Copy)]
     struct Point {
         x: f64,
         y: f64,
+    }
+    #[repr(C)]
+    struct Size {
+        width: f64,
+        height: f64,
+    }
+    #[repr(C)]
+    struct Rect {
+        origin: Point,
+        size: Size,
     }
     #[link(name = "CoreGraphics", kind = "framework")]
     unsafe extern "C" {
@@ -97,6 +116,31 @@ mod macos {
         let end = buffer.iter().position(|&x| x == 0)?;
         String::from_utf8(buffer[..end].to_vec()).ok()
     }
+    fn selected_bounds(element: CFRef) -> Option<Rect> {
+        let range = attribute(element, "AXSelectedTextRange")?;
+        if unsafe { CFGetTypeID(range.0) } != unsafe { AXValueGetTypeID() } {
+            return None;
+        }
+        let name = CString::new("AXBoundsForRange").ok()?;
+        let key = Owned(unsafe { CFStringCreateWithCString(ptr::null(), name.as_ptr(), UTF8) });
+        if key.0.is_null() { return None; }
+        let mut value = ptr::null();
+        if unsafe { AXUIElementCopyParameterizedAttributeValue(element, key.0, range.0, &mut value) } != 0 || value.is_null() {
+            return None;
+        }
+        let value = Owned(value);
+        if unsafe { CFGetTypeID(value.0) } != unsafe { AXValueGetTypeID() } { return None; }
+        let mut rect = Rect { origin: Point { x: 0.0, y: 0.0 }, size: Size { width: 0.0, height: 0.0 } };
+        // kAXValueCGRectType: the bounds are in top-left global screen coordinates.
+        if !unsafe { AXValueGetValue(value.0, 3, (&mut rect as *mut Rect).cast()) }
+            || !rect.origin.x.is_finite() || !rect.origin.y.is_finite()
+            || !rect.size.width.is_finite() || !rect.size.height.is_finite()
+            || rect.size.width <= 0.0 || rect.size.height <= 0.0 {
+            return None;
+        }
+        Some(rect)
+    }
+
     pub fn trusted() -> bool {
         unsafe { AXIsProcessTrusted() }
     }
@@ -156,8 +200,13 @@ mod macos {
             return None;
         }
         let point = unsafe { CGEventGetLocation(event.0) };
+        let bounds = selected_bounds(element.0).unwrap_or(Rect {
+            origin: point,
+            size: Size { width: 0.0, height: 0.0 },
+        });
         Some(
-            serde_json::json!({ "text": text, "pid": pid, "x": point.x, "y": point.y }).to_string(),
+            serde_json::json!({ "text": text, "pid": pid, "x": bounds.origin.x, "y": bounds.origin.y,
+                "width": bounds.size.width, "height": bounds.size.height }).to_string(),
         )
     }
 }
