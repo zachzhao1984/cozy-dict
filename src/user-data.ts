@@ -32,7 +32,7 @@ export const defaults: UserData = {
   variant: "simplified",
   interfaceLanguage: "zh",
   theme: "system",
-  sidebarIcon: "orange",
+  sidebarIcon: "cozydict",
   showMenuBarIcon: true,
   selectionLookup: false,
   history: [],

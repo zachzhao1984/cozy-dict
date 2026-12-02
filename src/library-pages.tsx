@@ -85,21 +85,22 @@ function Settings(props: PageProps) {
         </Segmented>
       </View>
       <Rule />
-    </>}
-    <View class="gap-3">
-      <Section text={t("sidebarIcon")} />
-      <Note text={t("sidebarIconNote")} />
-      <View class="flex-row flex-wrap gap-2">
-        {([
-          { id: "orange", label: "iconOrange" },
-          { id: "gray", label: "iconGray" },
-          { id: "siamese", label: "iconSiamese" },
-          { id: "white", label: "iconWhite" },
-        ] as const).map((item) => <IconChoice image={item.id} label={t(item.label)} testID={`sidebar-icon-${item.id}`}
-          selected={state.data().sidebarIcon === item.id} onPress={() => state.setSidebarIcon(item.id)} />)}
+      <View class="gap-3">
+        <Section text={t("sidebarIcon")} />
+        <Note text={t("sidebarIconNote")} />
+        <View class="flex-row flex-wrap gap-2">
+          {([
+            { id: "cozydict", label: "iconCozydict" },
+            { id: "orange", label: "iconOrange" },
+            { id: "gray", label: "iconGray" },
+            { id: "siamese", label: "iconSiamese" },
+            { id: "white", label: "iconWhite" },
+          ] as const).map((item) => <IconChoice image={item.id} label={t(item.label)} testID={`sidebar-icon-${item.id}`}
+            selected={state.data().sidebarIcon === item.id} onPress={() => state.setSidebarIcon(item.id)} />)}
+        </View>
       </View>
-    </View>
-    <Rule />
+      <Rule />
+    </>}
     <View class="gap-3">
       <Section text={t("theme")} />
       <Note text={t("themeNote")} />

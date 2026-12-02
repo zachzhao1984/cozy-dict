@@ -59,6 +59,7 @@ impl DockIcon {
         #[cfg(target_os = "macos")]
         {
             let bytes: &'static [u8] = match name.as_str() {
+                "cozydict" => include_bytes!("../../../assets/icons/cozydict.png"),
                 "orange" => include_bytes!("../../../assets/app-icon.png"),
                 "gray" => include_bytes!("../../../assets/icons/gray.png"),
                 "siamese" => include_bytes!("../../../assets/icons/siamese.png"),

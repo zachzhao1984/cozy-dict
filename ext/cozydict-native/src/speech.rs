@@ -1,9 +1,10 @@
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 use std::process::Command;
 #[cfg(target_os = "macos")]
 use std::sync::Mutex;
 
 #[cfg(target_os = "macos")]
-static MACOS_VOICES: Mutex<Option<String>> = Mutex::new(None);
+static MACOS_SPEECH: Mutex<()> = Mutex::new(());
 
 pub fn speak(text: &str, accent: &str) -> Result<(), String> {
     if text.trim().is_empty() || text.len() > 2_048 || text.contains('\0') {
@@ -16,79 +17,25 @@ pub fn speak(text: &str, accent: &str) -> Result<(), String> {
 }
 
 #[cfg(target_os = "macos")]
-fn cached_voices(
-    cache: &Mutex<Option<String>>,
-    load: impl FnOnce() -> Result<String, String>,
-) -> Result<String, String> {
-    let mut voices = cache.lock().map_err(|_| "Voice cache unavailable")?;
-    if voices.is_none() {
-        *voices = Some(load()?);
-    }
-    Ok(voices.as_ref().expect("voice list initialized").clone())
-}
-
-#[cfg(target_os = "macos")]
 fn speak_on_desktop(text: &str, accent: &str) -> Result<(), String> {
-    let voices = cached_voices(&MACOS_VOICES, || {
-        let output = Command::new("/usr/bin/say")
-            .args(["-v", "?"])
-            .output()
-            .map_err(|error| error.to_string())?;
-        if !output.status.success() {
-            return Err("Could not list macOS voices".into());
-        }
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-    })?;
+    use std::ffi::{CStr, CString, c_char};
 
-    let preferred = if accent == "en-US" {
-        ["Samantha", "Alex", "Ava", "Evan", "Joelle"]
-    } else {
-        ["Daniel", "Serena", "Kate", "Stephanie", "Oliver"]
-    };
-    let locale = accent.replace('-', "_");
-    let voice = voices
-        .lines()
-        .filter_map(|line| {
-            line.split_once('#')?
-                .0
-                .trim_end()
-                .rsplit_once(char::is_whitespace)
-        })
-        .filter(|(_, language)| *language == locale)
-        .map(|(name, _)| name.trim_end())
-        .min_by_key(|name| {
-            preferred
-                .iter()
-                .position(|candidate| name.split(" (").next() == Some(*candidate))
-                .unwrap_or(preferred.len())
-        })
-        .ok_or_else(|| format!("No installed macOS voice for {accent}"))?;
-    run(Command::new("/usr/bin/say").args(["-v", voice, "--", text]))
-}
-
-#[cfg(all(test, target_os = "macos"))]
-mod tests {
-    use super::cached_voices;
-    use std::cell::Cell;
-    use std::sync::Mutex;
-
-    #[test]
-    fn caches_successful_voice_lists_but_retries_failures() {
-        let cache = Mutex::new(None);
-        let calls = Cell::new(0);
-        let failed = cached_voices(&cache, || {
-            calls.set(calls.get() + 1);
-            Err("temporary failure".into())
-        });
-        assert!(failed.is_err());
-        let load = || {
-            calls.set(calls.get() + 1);
-            Ok("Samantha en_US # English".to_owned())
-        };
-        assert_eq!(cached_voices(&cache, load).unwrap(), "Samantha en_US # English");
-        assert_eq!(cached_voices(&cache, load).unwrap(), "Samantha en_US # English");
-        assert_eq!(calls.get(), 2);
+    unsafe extern "C" {
+        fn cozydict_macos_speak(text: *const c_char, accent: *const c_char) -> *mut c_char;
+        fn free(ptr: *mut std::ffi::c_void);
     }
+
+    let _guard = MACOS_SPEECH.lock().map_err(|_| "Speech engine unavailable")?;
+    let text = CString::new(text).map_err(|_| "Invalid pronunciation text")?;
+    let accent = CString::new(accent).map_err(|_| "Unsupported pronunciation accent")?;
+    // The native function copies both strings and returns a malloc-owned error.
+    let error = unsafe { cozydict_macos_speak(text.as_ptr(), accent.as_ptr()) };
+    if error.is_null() {
+        return Ok(());
+    }
+    let message = unsafe { CStr::from_ptr(error).to_string_lossy().into_owned() };
+    unsafe { free(error.cast()) };
+    Err(message)
 }
 
 #[cfg(target_os = "windows")]
@@ -141,12 +88,12 @@ fn speak_on_desktop(_: &str, _: &str) -> Result<(), String> {
     Err("System pronunciation requires a desktop platform".into())
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(target_os = "windows")]
 fn run(command: &mut Command) -> Result<(), String> {
     check_output(command.output())
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+#[cfg(any(target_os = "windows", target_os = "linux"))]
 fn check_output(result: std::io::Result<std::process::Output>) -> Result<(), String> {
     let output = result.map_err(|error| error.to_string())?;
     if output.status.success() {

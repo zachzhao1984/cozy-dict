@@ -3,8 +3,8 @@ import { promptForUpdate, shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
 import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
 import cat from "./assets/sleeping-cat.webp";
+import brand from "./assets/cozydict-brand.webp";
 import menuCat from "./assets/menu-cat.svg";
-import { sidebarIcons } from "./src/sidebar-icons";
 import { startSelectionLookup } from "./src/selection-lookup";
 import { sentence } from "./src/copy";
 import { EntryView } from "./src/entry-view";
@@ -37,9 +37,8 @@ function Sidebar(props: ScreenProps) {
     <View class="gap-5">
       <View desktop={{ windowDrag: true }} style={{ height: bar.height || barFallback, backgroundColor: token("sidebar") }} />
       <View class="gap-5 px-3">
-        <View testID="sidebar-brand" class="flex-row items-center gap-2.5 px-2">
-          <Image src={sidebarIcons[state.data().sidebarIcon]} accessible={false} style={{ width: 44, height: 44 }} />
-          <Text role="header" class="text-xl font-bold tracking-tight" style={{ color: token("foreground") }}>Cozydict</Text>
+        <View testID="sidebar-brand">
+          <Image src={brand} accessibilityLabel="Cozydict" style={{ width: 152, height: 86, borderRadius: token("radius"), objectFit: "cover" }} />
         </View>
         <View class="gap-1">
           {navigation.map((item) => <Button testID={`nav-${item.page}`} variant="nav"

@@ -143,7 +143,7 @@ test("loads legacy preferences, history and favorites and saves only supported d
     variant: legacyData.variant,
     interfaceLanguage: "hant",
     theme: "system",
-    sidebarIcon: "orange",
+    sidebarIcon: "cozydict",
     showMenuBarIcon: true,
     selectionLookup: false,
     history: ["heavy rain", "software"],
@@ -447,9 +447,10 @@ test("persists the selected sidebar icon", async () => {
   const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": { "DockIcon.set": (icon: string) => { icons.push(icon); } } } });
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
+  expect(app.viewStyle("id:sidebar-icon-cozydict")!.backgroundColor).toBe("#e7eeffff");
   await app.press("id:sidebar-icon-gray");
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").sidebarIcon === "gray");
-  expect(icons).toEqual(["orange", "gray"]);
+  expect(icons).toEqual(["cozydict", "gray"]);
   const stored = app.storage()["lexicon.user.v2"];
   const restoredIcons: string[] = [];
   const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": stored },
@@ -459,6 +460,9 @@ test("persists the selected sidebar icon", async () => {
   expect(restoredIcons).toEqual(["gray"]);
   expect(reopened.viewStyle("id:sidebar-icon-gray")!.backgroundColor).toBe("#e7eeffff");
   expect(reopened.viewStyle("id:sidebar-icon-orange")!.backgroundColor).toBe("#fdfdffff");
+  await reopened.press("id:sidebar-icon-cozydict");
+  await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").sidebarIcon === "cozydict");
+  expect(restoredIcons).toEqual(["gray", "cozydict"]);
 });
 
 test("does not read selected text without accessibility permission", async () => {
