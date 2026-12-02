@@ -2,7 +2,7 @@ import { Scroll, Text, token, View } from "nsh";
 import { partOfSpeech, sentence } from "./copy";
 import { translate, type Accent, type Entry, type RelatedEntry, type Sense, type Variant } from "./dictionary";
 import type { DictionaryState, Label } from "./state";
-import { Button, GrammarTag, Label as FieldLabel, Note, PressRow, Section, Surface, TabBar, TabItem } from "./ui";
+import { Button, GrammarTag, Label as FieldLabel, Note, PressRow, Section, SenseNumber, Surface, TabBar, TabItem } from "./ui";
 
 type DetailProps = { entry: Entry; state: DictionaryState; label: Label };
 type SenseGroup = { pos: string | null; senses: Sense[] };
@@ -125,16 +125,19 @@ function RelationChips(props: { words: string[]; label: string; open: (word: str
   </View>;
 }
 
-function SensePanel(props: DetailProps & { sense: Sense }) {
+function SensePanel(props: DetailProps & { sense: Sense; number: number }) {
   const { state, label: t } = props;
   const chinese = () => translate(props.sense, state.variant());
   return <Surface class="gap-6 p-5">
-    <View class="gap-1.5">
-      {chinese() && <View class="min-w-0 flex-row items-start gap-2">
-        {props.sense.grammarTag && <GrammarTag text={props.sense.grammarTag} />}
-        <Text class="min-w-0 flex-1 text-base leading-7" style={{ color: token("muted-foreground") }}>{chinese()}</Text>
-      </View>}
-      {props.sense.en && <Text class="text-base leading-7" style={{ color: token("muted-foreground") }}>{props.sense.en}</Text>}
+    <View class="min-w-0 flex-row items-start gap-3">
+      <View class="min-w-0 flex-1 gap-1.5">
+        {chinese() && <View class="min-w-0 flex-row items-start gap-2">
+          {props.sense.grammarTag && <GrammarTag text={props.sense.grammarTag} />}
+          <Text class="min-w-0 flex-1 text-base leading-7" style={{ color: token("muted-foreground") }}>{chinese()}</Text>
+        </View>}
+        {props.sense.en && <Text class="text-base leading-7" style={{ color: token("muted-foreground") }}>{props.sense.en}</Text>}
+      </View>
+      <SenseNumber number={props.number} />
     </View>
     {props.sense.examples.length > 0 && <View class="gap-2">
       <FieldLabel text={t("examples")} />
@@ -225,7 +228,7 @@ export function EntryView(props: DetailProps) {
           ? <>
             <SenseTabs {...props} groups={groups()} />
             <View class="gap-4 pt-6">
-              {(group()?.senses ?? []).map((sense) => <SensePanel {...props} sense={sense} />)}
+              {(group()?.senses ?? []).map((sense, index) => <SensePanel {...props} sense={sense} number={index + 1} />)}
             </View>
           </>
           : <Note class="mt-6" text={t("emptyEntry")} />}

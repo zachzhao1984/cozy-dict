@@ -207,6 +207,14 @@ export function Section(props: { text: string; class?: string }) {
   return <Text role="header" class={`text-base font-semibold ${props.class ?? ""}`} style={{ color: color("foreground") }}>{props.text}</Text>;
 }
 
+/** A compact numbered label for a dictionary sense. */
+export function SenseNumber(props: { number: number }) {
+  return <View testID={`sense-number-${props.number}`} class="min-w-7 shrink-0 items-center justify-center rounded-md px-2 py-1"
+    style={{ backgroundColor: color("muted") }}>
+    <Text class="text-xs font-semibold tabular-nums" style={{ color: color("primary") }}>{props.number}</Text>
+  </View>;
+}
+
 /** A compact dictionary grammar label alongside a definition. */
 export function GrammarTag(props: { text: string }) {
   return <Text class="shrink-0 text-xs font-semibold leading-7" style={{ color: color("primary") }}>[{props.text}]</Text>;

@@ -1,4 +1,9 @@
 use std::process::Command;
+#[cfg(target_os = "macos")]
+use std::sync::Mutex;
+
+#[cfg(target_os = "macos")]
+static MACOS_VOICES: Mutex<Option<String>> = Mutex::new(None);
 
 pub fn speak(text: &str, accent: &str) -> Result<(), String> {
     if text.trim().is_empty() || text.len() > 2_048 || text.contains('\0') {
@@ -11,14 +16,29 @@ pub fn speak(text: &str, accent: &str) -> Result<(), String> {
 }
 
 #[cfg(target_os = "macos")]
-fn speak_on_desktop(text: &str, accent: &str) -> Result<(), String> {
-    let output = Command::new("/usr/bin/say")
-        .args(["-v", "?"])
-        .output()
-        .map_err(|error| error.to_string())?;
-    if !output.status.success() {
-        return Err("Could not list macOS voices".into());
+fn cached_voices(
+    cache: &Mutex<Option<String>>,
+    load: impl FnOnce() -> Result<String, String>,
+) -> Result<String, String> {
+    let mut voices = cache.lock().map_err(|_| "Voice cache unavailable")?;
+    if voices.is_none() {
+        *voices = Some(load()?);
     }
+    Ok(voices.as_ref().expect("voice list initialized").clone())
+}
+
+#[cfg(target_os = "macos")]
+fn speak_on_desktop(text: &str, accent: &str) -> Result<(), String> {
+    let voices = cached_voices(&MACOS_VOICES, || {
+        let output = Command::new("/usr/bin/say")
+            .args(["-v", "?"])
+            .output()
+            .map_err(|error| error.to_string())?;
+        if !output.status.success() {
+            return Err("Could not list macOS voices".into());
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    })?;
 
     let preferred = if accent == "en-US" {
         ["Samantha", "Alex", "Ava", "Evan", "Joelle"]
@@ -26,7 +46,6 @@ fn speak_on_desktop(text: &str, accent: &str) -> Result<(), String> {
         ["Daniel", "Serena", "Kate", "Stephanie", "Oliver"]
     };
     let locale = accent.replace('-', "_");
-    let voices = String::from_utf8_lossy(&output.stdout);
     let voice = voices
         .lines()
         .filter_map(|line| {
@@ -45,6 +64,31 @@ fn speak_on_desktop(text: &str, accent: &str) -> Result<(), String> {
         })
         .ok_or_else(|| format!("No installed macOS voice for {accent}"))?;
     run(Command::new("/usr/bin/say").args(["-v", voice, "--", text]))
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::cached_voices;
+    use std::cell::Cell;
+    use std::sync::Mutex;
+
+    #[test]
+    fn caches_successful_voice_lists_but_retries_failures() {
+        let cache = Mutex::new(None);
+        let calls = Cell::new(0);
+        let failed = cached_voices(&cache, || {
+            calls.set(calls.get() + 1);
+            Err("temporary failure".into())
+        });
+        assert!(failed.is_err());
+        let load = || {
+            calls.set(calls.get() + 1);
+            Ok("Samantha en_US # English".to_owned())
+        };
+        assert_eq!(cached_voices(&cache, load).unwrap(), "Samantha en_US # English");
+        assert_eq!(cached_voices(&cache, load).unwrap(), "Samantha en_US # English");
+        assert_eq!(calls.get(), 2);
+    }
 }
 
 #[cfg(target_os = "windows")]

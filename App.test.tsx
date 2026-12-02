@@ -114,8 +114,15 @@ test("shows Chinese above English with matching definition styles", async () => 
   expect(app.shows("text:中英释义")).toBe(false);
   await app.waitFor("text:[C]");
   expect(app.layout("text:[C] >> nth=0")!.x).toBeLessThan(app.layout(chinese)!.x);
+  expect(app.shows("id:sense-number-1")).toBe(true);
+  expect(app.shows("id:sense-number-3")).toBe(true);
+  expect(app.layout("id:sense-number-1")!.x).toBeGreaterThan(app.layout(chinese)!.x);
+  expect(app.layout("id:sense-number-1")!.y).toBe(app.layout(chinese)!.y);
   await app.press("label:动词");
   await app.waitFor("text:[vt.]");
+  expect(app.shows("id:sense-number-1")).toBe(true);
+  expect(app.shows("id:sense-number-2")).toBe(true);
+  expect(app.shows("id:sense-number-3")).toBe(false);
 });
 
 test("shows word family members and opens an available derivative", async () => {
