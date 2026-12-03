@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8ff">
+  <meta name="description" content="Cozydict 是一本离线桌面英汉词典，查词、听发音、读例句，顺手收藏值得记住的词。">
+  <title>Cozydict — 让每一个新词，都变得熟悉</title>
+  <link rel="icon" href="assets/cozydict.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/gsap.min.js"></script>
+  <script defer src="vendor/ScrollTrigger.min.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳转到正文</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Cozydict 首页"><img src="assets/cozydict.png" width="44" height="44" alt=""><span>Cozydict</span></a>
+      <nav class="main-nav" aria-label="主导航"><a href="#features">功能</a><a href="#about">关于</a><a href="https://github.com/zachzhao1984/cozy-dict">GitHub <span aria-hidden="true">↗</span></a></nav>
+      <a class="header-download" href="#download">下载应用 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="shell hero-content">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>A LITTLE SPACE FOR WORDS</p>
+        <h1 id="hero-title">把每一个新词，<br><em>变成熟悉的朋友。</em></h1>
+        <p class="hero-lead">一只猫，一本词典，和属于你的安静查词时间。<br>释义、例句与发音，都在刚刚好的地方。</p>
+        <div class="hero-actions"><a class="button button-primary" href="#download">下载 Cozydict <span aria-hidden="true">↗</span></a><a class="text-link" href="#features">看看它能做什么 <span aria-hidden="true">→</span></a></div>
+        <div class="hero-stage" aria-label="Cozydict 品牌插画">
+          <div class="hero-image-wrap"><img class="hero-image" src="assets/cozydict-brand.webp" alt="一只熟睡的小猫趴在蓝色的 Cozydict 词典上" width="760" height="428" fetchpriority="high"></div>
+          <div class="floating-word" aria-hidden="true"><strong>cozy</strong><span>舒适的；惬意的</span></div>
+          <div class="floating-sound" aria-hidden="true"><span class="sound-mark">♫</span><span>美 /ˈkoʊzi/</span></div>
+        </div>
+        <p class="hero-note">FOR CURIOUS MINDS, BIG AND SMALL <span aria-hidden="true">✳</span></p>
+      </div>
+    </section>
+
+    <section class="intro section" id="features" aria-labelledby="intro-title">
+      <div class="shell">
+        <div class="section-heading reveal"><p class="eyebrow">A SMALL, THOUGHTFUL DICTIONARY</p><h2 id="intro-title">让查词这件小事，<br><em>变得舒服一点。</em></h2><p>不必打断阅读的节奏。打开 Cozydict，找到那个词，然后继续你的故事。</p></div>
+        <div class="feature-grid">
+          <article class="feature reveal"><span class="feature-number">01 / LOOK UP</span><div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.7" cy="10.7" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></svg></div><h3>查得到，也看得懂</h3><p>中英释义、双语例句和相关词汇，围绕一个词清楚展开。</p></article>
+          <article class="feature reveal"><span class="feature-number">02 / LISTEN</span><div class="feature-icon peach" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 10h3l4-3v10l-4-3H4zM15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></div><h3>听见两种口音</h3><p>美音与英音随时切换；优先使用 Edge 在线语音，离线时使用系统声音。</p></article>
+          <article class="feature reveal"><span class="feature-number">03 / KEEP</span><div class="feature-icon lilac" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5.5 5.5h13v14l-6.5-4-6.5 4z"/></svg></div><h3>喜欢的词，留着慢慢看</h3><p>收藏和历史保存在本机。今天遇见的好词，下次还能轻松找回。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="showcase section" aria-labelledby="showcase-title">
+      <div class="shell">
+        <div class="section-heading reveal"><p class="eyebrow">A LOOK INSIDE</p><h2 id="showcase-title">打开词典，<br><em>看看它的样子。</em></h2><p>从音标到例句，让每一次查找都清楚、顺手。</p></div>
+        <figure class="showcase-figure reveal">
+          <img src="assets/cozydict-screen.webp" alt="Cozydict 深色模式的查词窗口，展示 record 的发音、词形变化、释义和例句" width="1600" height="1425" loading="lazy">
+          <figcaption>Cozydict 1.1.2 · macOS 深色模式</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="story section" id="about" aria-labelledby="story-title">
+      <div class="shell story-grid">
+        <div class="story-copy reveal"><p class="eyebrow">MORE ROOM FOR CURIOSITY</p><h2 id="story-title">一扇小窗，<br><em>装下对语言的好奇。</em></h2><p>有时候，一个词的意思就藏在例句里。沿着词形、词族和关联词往下看，让理解自然发生。</p><div class="story-details"><div><strong>离线查词</strong><span>词典随应用分发，无需联网查找。</span></div><div><strong>划词即查 · macOS</strong><span>在其他应用中选中英文，即可查看释义。</span></div></div><a class="text-link" href="https://github.com/zachzhao1984/cozy-dict#功能">了解更多功能 <span aria-hidden="true">→</span></a></div>
+        <div class="story-visual" aria-label="词典释义排版示意">
+          <div class="orbit orbit-one" aria-hidden="true"></div><div class="orbit orbit-two" aria-hidden="true"></div>
+          <div class="word-paper"><div class="paper-top"><span>COZYDICT / A LITTLE WORD</span><span>✳</span></div><div class="word-head"><h3>wonder</h3><span class="heart" aria-hidden="true">♡</span></div><p class="word-pron">美 /ˈwʌndər/ &nbsp;&nbsp; 英 /ˈwʌndə/</p><div class="word-rule"></div><span class="word-tag">verb &nbsp; 动词</span><p class="word-meaning">想知道；感到好奇</p><p class="word-english">to want to know something</p><blockquote>“I wonder what that word means.”</blockquote></div>
+          <div class="floating-note" aria-hidden="true"><span>✳</span><div><strong>留住你的好奇</strong><small>每个新词，都是新的发现。</small></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="download section" id="download" aria-labelledby="download-title"><div class="shell"><div class="download-panel reveal"><div class="download-copy"><p class="eyebrow">YOUR NEXT WORD AWAITS</p><h2 id="download-title">准备好遇见<br><em>下一个好词了吗？</em></h2><p>Cozydict 可以在 macOS、Windows 和 Linux 上使用。<br>选择适合你设备的版本，开始查词吧。</p><a class="button button-primary" href="https://github.com/zachzhao1984/cozy-dict/releases/latest">前往下载页面 <span aria-hidden="true">↗</span></a><p class="download-hint">macOS Apple 芯片 / Intel · Windows x86-64 · Linux x86-64</p></div><img src="assets/sleeping-cat.webp" alt="" width="480" height="320" loading="lazy"></div><p class="install-note">macOS 包尚未公证，Windows 安装程序未签名，系统可能提示或阻止打开。Linux 离线发音需要安装 eSpeak。</p></div></section>
+  </main>
+  <footer class="footer"><div class="shell footer-inner"><a class="brand" href="#top"><img src="assets/cozydict.png" width="36" height="36" alt=""><span>Cozydict</span></a><p>Better words, a brighter you.</p><div><a href="https://github.com/zachzhao1984/cozy-dict">GitHub ↗</a><a href="https://github.com/greypapl/open-learner-dict">词典数据 ↗</a></div></div><div class="shell footer-bottom">用一点点好奇，遇见更大的世界。 <span>词典数据由 open-learner-dict 提供</span></div></footer>
+</body>
+</html>
