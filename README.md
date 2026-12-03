@@ -18,6 +18,11 @@
 
 **词典随应用分发，启动和查词无需联网。** 内容由 [open-learner-dict](https://github.com/greypapl/open-learner-dict) 提供；实际展示的例句、词形和关联词取决于词库收录情况。
 
+<div align="center">
+  <img src="website/assets/cozydict-screen.webp" alt="Cozydict 深色模式：展示 record 的发音、词形变化、释义和例句" width="800" />
+  <p><sub>Cozydict 1.1.2 · macOS 深色模式</sub></p>
+</div>
+
 ## 下载与安装
 
 前往 [GitHub Releases](https://github.com/zachzhao1984/cozy-dict/releases/latest)，选择对应平台的文件：
