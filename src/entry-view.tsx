@@ -50,7 +50,7 @@ const layerKeys = {
 } as const;
 
 /** A sentence of the entry's examples, its headword emphasized the way the entry is. */
-function Sentence(props: { text: string; word: string }) {
+function Sentence(props: { text: string; word: string; font: string }) {
   const pieces = () => {
     const needle = props.word.toLowerCase();
     const haystack = props.text.toLowerCase();
@@ -65,7 +65,7 @@ function Sentence(props: { text: string; word: string }) {
     if (from < props.text.length) pieces.push({ text: props.text.slice(from), hit: false });
     return pieces;
   };
-  return <Text class="text-base leading-6" style={{ color: token("foreground") }}>
+  return <Text class="text-base leading-6" style={{ color: token("foreground"), fontFamily: props.font || "system-ui" }}>
     {pieces().map((piece) => piece.hit
       ? <Text class="font-bold" style={{ color: token("primary") }}>{piece.text}</Text>
       : piece.text)}
@@ -166,9 +166,9 @@ function SensePanel(props: DetailProps & { sense: Sense; number: number }) {
       <View class="min-w-0 flex-1 gap-1.5">
         {chinese() && <View class="min-w-0 flex-row items-start gap-2">
           {props.sense.grammarTag && <GrammarTag text={props.sense.grammarTag} />}
-          <Text class="min-w-0 flex-1 text-base leading-7" style={{ color: token("muted-foreground") }}>{chinese()}</Text>
+          <Text class="min-w-0 flex-1 text-base leading-7" style={{ color: token("muted-foreground"), fontFamily: state.data().readingFont || "system-ui" }}>{chinese()}</Text>
         </View>}
-        {props.sense.en && <Text class="text-base leading-7" style={{ color: token("muted-foreground") }}>{props.sense.en}</Text>}
+        {props.sense.en && <Text class="text-base leading-7" style={{ color: token("muted-foreground"), fontFamily: state.data().readingFont || "system-ui" }}>{props.sense.en}</Text>}
       </View>
       <SenseNumber number={props.number} />
     </View>
@@ -177,9 +177,9 @@ function SensePanel(props: DetailProps & { sense: Sense; number: number }) {
       {props.sense.examples.map((example) => <Surface tone="wash" class="flex-row items-start gap-3 px-4 py-3.5">
         <Text class="text-4xl font-bold leading-9" style={{ color: token("primary"), fontFamily: token("font-quote") }}>“</Text>
         <View class="min-w-0 flex-1 gap-0.5">
-          <Sentence text={example.en} word={props.entry.word} />
+          <Sentence text={example.en} word={props.entry.word} font={state.data().readingFont} />
           {translate(example, state.variant()) &&
-            <Text class="text-sm leading-6" style={{ color: token("muted-foreground") }}>{translate(example, state.variant())}</Text>}
+            <Text class="text-sm leading-6" style={{ color: token("muted-foreground"), fontFamily: state.data().readingFont || "system-ui" }}>{translate(example, state.variant())}</Text>}
         </View>
       </Surface>)}
     </View>}

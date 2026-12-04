@@ -14,7 +14,7 @@
 
 ## 设计系统
 
-- **主题令牌**：颜色、圆角和字体只写在 `theme.json`（`nsh.json` 的 `"theme"`，shadcn 的 `cssVars` 格式），每个令牌都有浅色和深色值。界面代码通过 `token("角色")` 读取，不写十六进制颜色。角色按用途命名：`background`/`foreground`、`card`、`muted`/`muted-foreground`、`primary` 及其 `primary-hover`/`primary-active`、`secondary`、`accent`、`border`、`ring`、`destructive`、侧栏族 `sidebar*`，以及悬停洗色 `wash-hover`、`rail-hover`。`radius` 为 13pt。字体沿用系统：不设 `font-sans`，界面文字用平台自己的 UI 字体（macOS 旧金山 + 苹方、Windows 微软雅黑、Linux 系统无衬线），中英文同一套。只有例句的引号 `“` 用 `font-quote`（Georgia），因为它是版式里的装饰字形。
+- **主题令牌**：颜色、圆角和字体只写在 `theme.json`（`nsh.json` 的 `"theme"`，shadcn 的 `cssVars` 格式），每个令牌都有浅色和深色值。界面代码通过 `token("角色")` 读取，不写十六进制颜色。角色按用途命名：`background`/`foreground`、`card`、`muted`/`muted-foreground`、`primary` 及其 `primary-hover`/`primary-active`、`secondary`、`accent`、`border`、`ring`、`destructive`、侧栏族 `sidebar*`，以及悬停洗色 `wash-hover`、`rail-hover`。`radius` 为 13pt。字体默认沿用系统：不设 `font-sans`，界面文字用平台自己的 UI 字体。用户可在设置中分别指定界面字体与释义例句字体；留空恢复系统字体，不可用的字体由系统回退。只有例句的引号 `“` 用 `font-quote`（Georgia），因为它是版式里的装饰字形。
 - **`ui` 层**：`src/ui.tsx` 包住 `nsh/base`。`Button` 一个尺寸统一高度、内距、圆角、字号和间隙，`variant` 表达语义（`primary`、`secondary`、`ghost`、`nav`、`chip`），悬停、按下、聚焦、选中、禁用状态都在组件内。`TabBar`/`TabItem` 包住 `Tabs`/`Tab`，`Segmented`/`Segment` 包住 `ToggleGroup`/`Toggle`，`PressRow` 包住行按钮，`Surface`、`Section`、`Label`、`Note`、`Rule`、`Icon` 提供表面、标题、次要文字、分隔线和一个图标族的绘制。功能页只用这些组件和布局原语。
 - **界面文字**：所有用户可见文案集中在 `src/copy.ts`，每条都有英文、简体、繁体三种写法，缺一种就是类型错误。界面语言与释义语言互相独立。
 - **图标**：单一图标族，经 `nsh-icon` 引入 [Lucide](https://lucide.dev)（`src/ui.tsx` 的 `Icon` 包一层，按用途映射到具体图标），用 `text-*` 令牌类着色，靠 `currentColor` 跟随深浅主题；不使用文字字符或 emoji 当图标。用到的图标：`BookOpen`、`Search`、`Clock`、`Bookmark`、`SlidersHorizontal`、`Volume2`、`Heart`、`ArrowRight`、`X`。
@@ -49,6 +49,8 @@
 
 - **Dock 图标**（macOS）：选择运行时 Dock 图标，默认使用 Cozydict 猫咪插画；保留已保存的选择。侧栏品牌插画保持不变。
 - **主题**：明色 / 暗色 / 系统。选固定外观时调用 `setColorScheme`，选系统时跟随系统；选择写入本地记录，下次启动在读数据后立即恢复。
+- **猫咪动画**：主题下方的开关默认开启。关闭后立即回到静态睡猫，启动或重新开启约 3 秒后出发。选择保存在本机；系统启用减少动态效果时保持静态。
+- **字体**：界面和释义例句分别输入已安装的字体族名称，点击应用或按回车生效；留空恢复系统默认，字体不可用时自动回退。设置保存在本机。
 - **界面语言**：English / 简体中文 / 繁體中文。语言名用各自语言书写，切换后所有标签和控件文字立即更新。
 - **释义和例句语言**：简体中文 / 繁體中文。只影响释义、例句及其译文；义项标签因为摘要释义，跟随这一项。
 - **发音、词典数据**：说明和来源链接。
@@ -62,6 +64,7 @@
 
 | 状态变化 | 实现 | 减少动态效果 |
 | --- | --- | --- |
+| 猫咪漫步 | 书本始终固定在侧栏。猫咪从书上醒来站起、沿弧线跳下、往返并跳回同一位置；从精灵图裁出单帧，原生关键帧驱动位移和转身，图层不接收输入 | 保持静态睡猫，不启动动画 |
 | 导航、搜索、音标、收藏、关联词、义项控件的指针反馈 | 悬停换成 `wash-hover`/`rail-hover` 等令牌色，`transition-colors duration-150`；行按钮不缩放 | 过渡即时完成 |
 | 按下 | `activeStyle` 加深为 `secondary`/`primary-active`，覆盖整个点击区域，标签不变位 | 相同 |
 | 发音状态更新 | 按钮文字改为「播放中」并禁用重复播放 | 即时更新 |
@@ -72,9 +75,11 @@
 | 词形变化 | 随词条原位替换，不增加动画，窄窗自动换行 | 相同 |
 | 切换词性 | 选中底色和底线在原位切换，词性音标与义项卡片同步更新；不加揭示动画 | 相同 |
 | 切换主题 | 令牌换成另一套值，所有表面、文字和边框在同一帧重绘，不做渐变 | 相同 |
+| 切换字体 | 应用后文字原位重新排版，不加动画 | 相同 |
 | 切换界面语言或释义语言 | 文字原位替换，版式按新文字重新布局 | 相同 |
 | 划词释义面板 | 检测到新的有效选区后优先在选区下方显示；空间不足时移到上方，不抢焦点；关闭或撤销权限时移除 | 相同 |
 | 更新检查入口 | 复用按钮的悬停、按下和焦点反馈；结果由 NSH 更新提示展示 | 按钮过渡即时完成 |
+| 猫咪动画开关 | 滑块与轨道以 150ms 切换，关闭时猫咪立即恢复静态 | 控件过渡即时完成，猫咪保持静态 |
 | 设置里的多选一 | 选中段换成卡片面、文字加粗，`transition-colors` 150ms | 即时完成 |
 | 搜索框的清除按钮出现/消失 | 随内容原位出现或消失，不做淡入淡出：打字时反复闪动会干扰阅读 | 相同 |
 | 查词结果、候选、空状态、错误 | 原位更新，不用装饰性过渡延迟内容 | 相同 |

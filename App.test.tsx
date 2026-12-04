@@ -162,11 +162,98 @@ test("loads legacy preferences, history and favorites and saves only supported d
     theme: "system",
     sidebarIcon: "cozydict",
     showMenuBarIcon: true,
+    mascotAnimation: true,
     selectionLookup: false,
+    interfaceFont: "",
+    readingFont: "",
     history: ["heavy rain", "software"],
     favorites: legacyData.favorites,
   });
   expect(app.storage()["lexicon.user.v1"]).toBe(legacyJson);
+});
+
+test("mascot starts after three seconds, shows one sprite, and respects reduced motion", async () => {
+  const app = await open("./App.tsx", { ...desktop, clock: {} });
+  expect(app.shows("id:walking-cat")).toBe(false);
+  expect(app.shows("id:mascot-asleep")).toBe(true);
+  expect(app.shows("id:mascot-book")).toBe(true);
+  const book = app.layout("id:mascot-book");
+  await app.wait(2900);
+  expect(app.shows("id:walking-cat")).toBe(false);
+  await app.waitFor("id:walking-cat", { timeout: 500 });
+  expect(app.shows("id:mascot-asleep")).toBe(false);
+  expect(app.layout("id:mascot-book")).toEqual(book);
+  const sleep = app.layout("id:mascot-sprites")!;
+  const resting = app.layout("id:walking-cat")!;
+  expect(sleep.x).toBe(resting.x);
+  expect(sleep.y).toBe(resting.y);
+  await app.wait(500);
+  const awake = app.layout("id:mascot-sprites")!;
+  const frame = app.layout("id:walking-cat")!;
+  expect(awake.x).toBe(frame.x - frame.width);
+  expect(awake.y).toBe(frame.y);
+  expect(awake.clipped).toBe(true);
+  expect(app.layout("id:mascot-outgoing")).toBeNull();
+  await app.wait(2500);
+  expect(app.shows("id:walking-cat")).toBe(true);
+  expect(app.layout("id:mascot-book")).toEqual(book);
+  await app.waitFor("id:walking-cat", { state: "gone", timeout: 55000 });
+  expect(app.shows("id:mascot-asleep")).toBe(true);
+  expect(app.layout("id:mascot-book")).toEqual(book);
+  const reduced = await open("./App.tsx", { ...desktop, clock: {}, reducedMotion: true });
+  await reduced.waitFor("text:record");
+  await reduced.wait(10000);
+  expect(reduced.shows("id:walking-cat")).toBe(false);
+});
+
+test("mascot animation can be stopped, restored after restart, and turned on again", async () => {
+  const app = await open("./App.tsx", { ...desktop, clock: {} });
+  await app.press("id:nav-settings");
+  await app.waitFor("id:walking-cat", { timeout: 10000 });
+  expect(app.accessibility("id:mascot-animation")).toMatchObject({ role: "switch", checked: "true" });
+  await app.press("id:mascot-animation");
+  expect(app.shows("id:walking-cat")).toBe(false);
+  expect(app.shows("id:mascot-asleep")).toBe(true);
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").mascotAnimation === false);
+  await app.wait(10000);
+  expect(app.shows("id:walking-cat")).toBe(false);
+
+  const reopened = await open("./App.tsx", { ...desktop, clock: {}, storage: app.storage() });
+  await reopened.press("id:nav-settings");
+  await reopened.waitUntil(() => reopened.accessibility("id:mascot-animation")?.checked === "false");
+  await reopened.wait(10000);
+  expect(reopened.shows("id:walking-cat")).toBe(false);
+  await reopened.press("id:mascot-animation");
+  await reopened.waitFor("id:walking-cat", { timeout: 3500 });
+  expect(reopened.accessibility("id:mascot-animation")?.checked).toBe("true");
+});
+
+test("font preferences apply independently and survive restart", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.type("id:interface-font", "Arial");
+  await app.press("id:interface-font-apply");
+  await app.type("id:reading-font", "Georgia");
+  await app.press("id:reading-font-apply");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").readingFont === "Georgia");
+  await app.press("id:nav-search");
+  await app.waitFor("text:written information kept about something");
+  expect(app.spanStyle("text:record >> nth=0").fontFamily).toBe("Arial");
+  expect(app.spanStyle("text:written information kept about something").fontFamily).toBe("Georgia");
+  expect(app.spanStyle("text:医院为每位病人都保存记录。").fontFamily).toBe("Georgia");
+  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": app.storage()["lexicon.user.v2"] } });
+  await reopened.waitFor("text:written information kept about something");
+  expect(reopened.spanStyle("text:record >> nth=0").fontFamily).toBe("Arial");
+  expect(reopened.spanStyle("text:written information kept about something").fontFamily).toBe("Georgia");
+  await reopened.press("id:nav-settings");
+  await reopened.clear("id:reading-font");
+  await reopened.press("id:reading-font-apply");
+  await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").readingFont === "");
+  await reopened.press("id:nav-search");
+  await reopened.waitFor("text:written information kept about something");
+  expect(reopened.spanStyle("text:written information kept about something").fontFamily).toBe("system-ui");
+  expect(reopened.spanStyle("text:record >> nth=0").fontFamily).toBe("Arial");
 });
 
 test("shows the entry's level and localized exam tags", async () => {
@@ -543,7 +630,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.1.3");
+  expect(app.texts()).toContain("Cozydict 1.2.0");
 });
 
 test("Windows tray keeps the app available and follows its saved setting", async () => {

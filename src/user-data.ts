@@ -23,7 +23,10 @@ export interface UserData {
   theme: Appearance;
   sidebarIcon: SidebarIcon;
   showMenuBarIcon: boolean;
+  mascotAnimation: boolean;
   selectionLookup: boolean;
+  interfaceFont: string;
+  readingFont: string;
   history: string[];
   favorites: SavedEntry[];
 }
@@ -34,7 +37,10 @@ export const defaults: UserData = {
   theme: "system",
   sidebarIcon: "cozydict",
   showMenuBarIcon: true,
+  mascotAnimation: true,
   selectionLookup: false,
+  interfaceFont: "",
+  readingFont: "",
   history: [],
   favorites: [],
 };
@@ -56,7 +62,10 @@ export async function readUserData(): Promise<UserData> {
     theme: appearances.includes(data.theme) ? data.theme : defaults.theme,
     sidebarIcon: isSidebarIcon(data.sidebarIcon) ? data.sidebarIcon : defaults.sidebarIcon,
     showMenuBarIcon: typeof data.showMenuBarIcon === "boolean" ? data.showMenuBarIcon : defaults.showMenuBarIcon,
+    mascotAnimation: typeof data.mascotAnimation === "boolean" ? data.mascotAnimation : defaults.mascotAnimation,
     selectionLookup: typeof data.selectionLookup === "boolean" ? data.selectionLookup : defaults.selectionLookup,
+    interfaceFont: typeof data.interfaceFont === "string" ? data.interfaceFont.slice(0, 128).trim() : "",
+    readingFont: typeof data.readingFont === "string" ? data.readingFont.slice(0, 128).trim() : "",
     history: Array.isArray(data.history) ? data.history : defaults.history,
     favorites: Array.isArray(data.favorites) ? data.favorites : defaults.favorites,
   };

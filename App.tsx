@@ -1,8 +1,10 @@
-import { appInfo, effect, Image, mount, platform, Text, token, View } from "nsh";
+import { appInfo, computed, createMotion, effect, Image, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
 import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
-import cat from "./assets/sleeping-cat.webp";
+import type { Point, ViewRef } from "nsh/types";
+import catBook from "./assets/cat-book.webp";
+import catSprites from "./assets/cat-sprites.webp";
 import brand from "./assets/cozydict-brand.webp";
 import menuCat from "./assets/menu-cat.svg";
 import { startSelectionLookup } from "./src/selection-lookup";
@@ -29,7 +31,7 @@ const navigation = [
 ] as const;
 
 /** The permanent navigation: the word, the reader's own collections, and the mascot at rest. */
-function Sidebar(props: ScreenProps) {
+function Sidebar(props: ScreenProps & { walking: () => boolean; setPerch: (view: ViewRef) => void }) {
   const { state, label: t } = props;
   const bar = titleBar();
   return <View testID="sidebar" class="w-44 shrink-0 justify-between border-r pb-4"
@@ -48,7 +50,14 @@ function Sidebar(props: ScreenProps) {
       </View>
     </View>
     <View class="items-center gap-2 px-3">
-      <Image src={cat} accessible={false} style={{ width: 160, height: 109 }} />
+      <View style={{ width: 160, height: 109, pointerEvents: "none" }}>
+        <Image testID="mascot-book" src={catBook} accessible={false} class="absolute bottom-0 left-0"
+          style={{ width: 160, height: 53, objectFit: "contain" }} />
+        <View ref={props.setPerch} testID="mascot-asleep" accessible={false} class="absolute bottom-7 left-2"
+          style={{ width: spriteWidth, height: spriteHeight, overflow: "hidden", visibility: props.walking() ? "hidden" : "visible" }}>
+          <CatFrame pose={catPose.sleep} />
+        </View>
+      </View>
       <Text class="w-full text-center text-xs" style={{ color: token("sidebar-foreground") }}>{"Better Words,\nA Brighter You"}</Text>
     </View>
   </View>;
@@ -117,8 +126,134 @@ function SearchScreen(props: ScreenProps) {
   </>;
 }
 
+// The 2× atlas starts with the resting poses, followed by a six-frame walk cycle.
+const catPose = { sleep: 0, wake: 1, stand: 2, jump: 3, firstStep: 4 };
+const spriteWidth = 144;
+const spriteHeight = 120;
+const spriteColumns = 5;
+const edgeInset = 8;
+const jumpDistance = 130;
+const mascotStartDelay = 3000;
+
+function CatFrame(props: { pose: number; testID?: string }) {
+  return <Image testID={props.testID} src={catSprites} accessible={false} style={{ position: "absolute",
+    width: spriteWidth * spriteColumns, height: spriteHeight * 2,
+    left: -(props.pose % spriteColumns) * spriteWidth, top: -Math.floor(props.pose / spriteColumns) * spriteHeight }} />;
+}
+
+/** A quiet, noninteractive mascot visit, bounded by the current window size. */
+function CatWalk(props: { walking: () => boolean; setWalking: (walking: boolean) => void; perch: () => ViewRef | undefined }) {
+  const sprite = signal(catPose.sleep);
+  const travel = createMotion();
+  const turn = createMotion();
+  effect(() => {
+    const { width, height } = windowSize();
+    let stopped = false;
+    let delay: ReturnType<typeof setTimeout>;
+    let finishRest: (() => void) | undefined;
+    let steps: ReturnType<typeof setInterval> | undefined;
+
+    const rest = async (pose: number, duration: number) => {
+      sprite.set(pose);
+      await new Promise<void>((resolve) => {
+        finishRest = resolve;
+        delay = setTimeout(resolve, duration);
+      });
+      finishRest = undefined;
+      return !stopped;
+    };
+    const jump = async (from: Point, to: Point) => {
+      const translateY = Array.from({ length: 13 }, (_, index) => {
+        const t = index / 12;
+        return from.y + (to.y - from.y) * t - 4 * 76 * t * (1 - t);
+      });
+      sprite.set(catPose.jump);
+      const result = await travel.play({
+        keyframes: { translateX: [from.x, to.x], translateY },
+        duration: 720,
+        easing: "linear",
+      });
+      return result.finished && !stopped;
+    };
+    const walk = async (from: number, to: number) => {
+      let step = 0;
+      sprite.set(catPose.firstStep);
+      steps = setInterval(() => {
+        step = (step + 1) % 6;
+        sprite.set(catPose.firstStep + step);
+      }, 110);
+      const result = await travel.play({
+        keyframes: { translateX: [from, to] },
+        duration: Math.max(1200, Math.abs(to - from) * 19),
+        easing: "linear",
+      });
+      clearInterval(steps);
+      steps = undefined;
+      return result.finished && !stopped;
+    };
+    const turnAround = async (side: number) => {
+      sprite.set(catPose.stand);
+      const result = await turn.play({ keyframes: { scaleX: [side, -side] }, duration: 280, easing: "easeInOut" });
+      return result.finished && !stopped;
+    };
+    const visit = async () => {
+      const perch = await props.perch()?.measure();
+      if (stopped) return;
+      if (!perch) {
+        delay = setTimeout(() => void visit(), mascotStartDelay);
+        return;
+      }
+      const home = perch.pagePosition;
+      const edge = Math.max(home.x, width - spriteWidth - edgeInset);
+      const floor = { x: Math.min(edge, home.x + jumpDistance), y: height - spriteHeight - edgeInset };
+      travel.translateX.set(home.x);
+      travel.translateY.set(home.y);
+      turn.reset();
+      sprite.set(catPose.sleep);
+      props.setWalking(true);
+      try {
+        if (!(await rest(catPose.sleep, 450))) return;
+        if (!(await rest(catPose.wake, 500))) return;
+        if (!(await rest(catPose.stand, 400))) return;
+        if (!(await jump(home, floor))) return;
+        if (!(await walk(floor.x, edge))) return;
+        if (!(await turnAround(1))) return;
+        if (!(await walk(edge, floor.x))) return;
+        if (!(await jump(floor, home))) return;
+        if (!(await turnAround(-1))) return;
+        if (!(await rest(catPose.wake, 500))) return;
+        await rest(catPose.sleep, 450);
+      } finally {
+        if (!stopped) {
+          props.setWalking(false);
+          delay = setTimeout(() => void visit(), 45000);
+        }
+      }
+    };
+    delay = setTimeout(() => void visit(), mascotStartDelay);
+    return () => {
+      stopped = true;
+      clearTimeout(delay);
+      finishRest?.();
+      clearInterval(steps);
+      travel.stop();
+      turn.stop();
+      props.setWalking(false);
+    };
+  });
+  return <View accessible={false} class="absolute left-0 top-0" style={{ ...travel.style, pointerEvents: "none" }}>
+    <View testID="walking-cat" accessible={false} style={{ width: spriteWidth, height: spriteHeight,
+      visibility: props.walking() ? "visible" : "hidden", overflow: "hidden", transform: turn.transform }}>
+      <CatFrame pose={sprite()} testID="mascot-sprites" />
+    </View>
+  </View>;
+}
+
 function App() {
+  let perch: ViewRef | undefined;
+  const walking = signal(false);
   const state = createDictionaryState();
+  const animateMascot = computed(() => state.preferencesReady() && state.data().mascotAnimation && !reduceMotion());
   const label = state.label;
   if (!appInfo().development && shellInfo().version != null) {
     let checked = false;
@@ -152,7 +287,7 @@ function App() {
     });
   }
   return <View class="flex-1 flex-row" style={{ backgroundColor: token("background") }}>
-    <Sidebar state={state} label={label} />
+    <Sidebar state={state} label={label} walking={walking} setPerch={(view) => { perch = view; }} />
     <View class="min-h-0 min-w-0 flex-1">
       {state.storageError() && <View class="border-b px-6 py-2" style={{ borderColor: token("border") }}>
         <Note warning text={label("storageError")} />
@@ -162,6 +297,7 @@ function App() {
         ? <SearchScreen state={state} label={label} />
         : <LibraryPage state={state} label={label} />}
     </View>
+    {animateMascot() && <CatWalk walking={walking} setWalking={(value) => walking.set(value)} perch={() => perch} />}
   </View>;
 }
 

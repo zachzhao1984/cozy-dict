@@ -1,5 +1,5 @@
 import { createMotion, Image, reduceMotion, Text, token, View } from "nsh";
-import { Button as BaseButton, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
+import { Button as BaseButton, Switch as BaseSwitch, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
 import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
@@ -180,6 +180,17 @@ export function TabItem(props: { label: string; selected: boolean; onPress: () =
     selectedStyle={{ backgroundColor: color("muted"), borderBottomColor: color("primary") }}
     focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}
   >{props.children}</Tab>;
+}
+
+export function Switch(props: { label: string; checked: boolean; onChange: (checked: boolean) => void; testID?: string }) {
+  return <BaseSwitch testID={props.testID} accessibilityLabel={props.label}
+    checked={props.checked} onChange={({ checked }) => props.onChange(checked)}
+    class="min-h-8 self-start flex-row items-center gap-3 rounded-md"
+    trackClass="w-11 rounded-full bg-muted-foreground p-0.5 transition-colors duration-150 motion-reduce:transition-none checked:bg-primary active:bg-foreground checked:active:bg-primary-active"
+    thumbClass="size-5 rounded-full bg-card transition-transform duration-150 motion-reduce:transition-none checked:translate-x-5"
+    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
+    <Text class="text-sm font-medium text-foreground">{props.label}</Text>
+  </BaseSwitch>;
 }
 
 /** A segmented control: one track, its choices joined, the chosen one raised on its own surface. */

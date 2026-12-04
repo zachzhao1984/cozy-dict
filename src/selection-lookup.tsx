@@ -38,8 +38,8 @@ export function startSelectionLookup(state: DictionaryState) {
         {loading() ? <Note text={state.label("selectionLoading")} /> : result()
           ? <View class="gap-2">
               {result()!.senses.map((sense) => <View class="gap-1">
-                {translate(sense, state.variant()) && <Text class="text-base font-medium" style={{ color: token("foreground") }}>{translate(sense, state.variant())}</Text>}
-                {sense.en && <Text class="text-sm" style={{ color: token("muted-foreground") }}>{sense.en}</Text>}
+                {translate(sense, state.variant()) && <Text class="text-base font-medium" style={{ color: token("foreground"), fontFamily: state.data().readingFont || "system-ui" }}>{translate(sense, state.variant())}</Text>}
+                {sense.en && <Text class="text-sm" style={{ color: token("muted-foreground"), fontFamily: state.data().readingFont || "system-ui" }}>{sense.en}</Text>}
               </View>)}
             </View>
           : <Note text={state.label("selectionNotFound")} />}

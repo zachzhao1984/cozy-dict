@@ -1,5 +1,6 @@
 import { DockIcon } from "cozydict-native";
-import { batch, computed, setColorScheme, signal } from "nsh";
+import { batch, computed, setColorScheme, setTheme, signal } from "nsh";
+import baseTheme from "../theme.json";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { lookup, normalize, pronounce, search, type Accent, type Entry, type Variant } from "./dictionary";
 import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type UserData } from "./user-data";
@@ -36,6 +37,10 @@ export function createDictionaryState() {
   let suggestionVersion = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
 
+  function applyInterfaceFont(font: string) {
+    setTheme(font ? { cssVars: { ...baseTheme.cssVars, theme: { ...baseTheme.cssVars.theme, "font-sans": font } } } : null);
+  }
+
   function applyDockIcon(icon: SidebarIcon) {
     void DockIcon.set(icon).catch((error) => console.warn("Unable to update Dock icon", error));
   }
@@ -43,6 +48,7 @@ export function createDictionaryState() {
   const ready = readUserData().then((stored) => {
     data.set(stored);
     setColorScheme(stored.theme);
+    applyInterfaceFont(stored.interfaceFont);
     applyDockIcon(stored.sidebarIcon);
   }).catch((error) => {
     console.warn(error);
@@ -194,6 +200,13 @@ export function createDictionaryState() {
     canGoBack, canGoForward, goBack: () => moveVisit(-1), goForward: () => moveVisit(1),
     term, entries, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
     speaking, speechError, speak, toggleFavorite, language, label, theme,
+    setInterfaceFont: (font: string) => void changeData((current) => {
+      const interfaceFont = font.trim();
+      applyInterfaceFont(interfaceFont);
+      return { ...current, interfaceFont };
+    }),
+    setReadingFont: (readingFont: string) => void changeData((current) => ({ ...current, readingFont: readingFont.trim() })),
+    setMascotAnimation: (mascotAnimation: boolean) => void changeData((current) => ({ ...current, mascotAnimation })),
     setSelectionLookup: (selectionLookup: boolean) => void changeData((current) => ({ ...current, selectionLookup })),
     setMenuBarIcon: (showMenuBarIcon: boolean) => void changeData((current) => ({ ...current, showMenuBarIcon })),
     setSidebarIcon: (sidebarIcon: SidebarIcon) => void changeData((current) => {

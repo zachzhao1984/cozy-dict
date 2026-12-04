@@ -1,10 +1,11 @@
 import { Selection } from "cozydict-native";
-import { appInfo, createMotion, List, openUrl, platform, Scroll, Text, token, View } from "nsh";
+import { appInfo, createMotion, effect, List, openUrl, platform, Scroll, signal, Text, token, View } from "nsh";
+import { Input } from "nsh/base";
 import { sentence } from "./copy";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
-import { Button, Icon, IconChoice, LibraryRow, Note, Rule, Section, Segment, Segmented } from "./ui";
+import { Button, Icon, IconChoice, LibraryRow, Note, Rule, Section, Segment, Segmented, Switch } from "./ui";
 
 type PageProps = { state: DictionaryState; label: Label };
 
@@ -51,6 +52,29 @@ function Library(props: PageProps & { history?: boolean }) {
             detail={item().query.toLowerCase() !== item().word.toLowerCase() ? item().query : undefined}
             onPress={() => void state.openWord(item().query, item().entryId)} />}
         </List>}
+    </View>
+  </View>;
+}
+
+function FontSetting(props: { title: string; value: () => string; ready: () => boolean; save: (value: string) => void; placeholder: string; apply: string; id: string }) {
+  const draft = signal("");
+  let initialized = false;
+  effect(() => {
+    if (!initialized && props.ready()) {
+      initialized = true;
+      draft.set(props.value());
+    }
+  });
+  const save = () => { draft.set(draft().trim()); props.save(draft()); };
+  return <View class="gap-2">
+    <Section text={props.title} />
+    <View class="flex-row flex-wrap items-center gap-2">
+      <Input testID={props.id} accessibilityLabel={props.title} value={draft()} placeholder={props.placeholder}
+        class="min-h-10 min-w-44 flex-1 rounded-(--radius-field) border px-3 text-base"
+        style={{ color: token("foreground"), backgroundColor: token("card"), borderColor: token("border") }}
+        focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0 }}
+        maxLength={128} submitBehavior="submit" onChange={({ value }) => draft.set(value)} onSubmit={save} />
+      <Button testID={`${props.id}-apply`} variant="secondary" label={props.apply} onPress={save} />
     </View>
   </View>;
 }
@@ -116,6 +140,20 @@ function Settings(props: PageProps) {
           onPress={() => state.setTheme(theme)}
         />)}
       </Segmented>
+    </View>
+    <Rule />
+    <View class="gap-2">
+      <Switch testID="mascot-animation" label={t("mascotAnimation")}
+        checked={state.data().mascotAnimation} onChange={state.setMascotAnimation} />
+      <Note text={t("mascotAnimationNote")} />
+    </View>
+    <Rule />
+    <View class="gap-4">
+      <Note text={t("fontNote")} />
+      <FontSetting title={t("interfaceFont")} value={() => state.data().interfaceFont} ready={state.preferencesReady}
+        save={state.setInterfaceFont} placeholder={t("fontPlaceholder")} apply={t("fontApply")} id="interface-font" />
+      <FontSetting title={t("readingFont")} value={() => state.data().readingFont} ready={state.preferencesReady}
+        save={state.setReadingFont} placeholder={t("fontPlaceholder")} apply={t("fontApply")} id="reading-font" />
     </View>
     <Rule />
     <View class="gap-3">
