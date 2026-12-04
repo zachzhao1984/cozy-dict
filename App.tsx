@@ -1,4 +1,4 @@
-import { appInfo, computed, createMotion, effect, Image, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
+import { appInfo, computed, createMotion, effect, Image, List, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
 import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
@@ -9,10 +9,11 @@ import brand from "./assets/cozydict-brand.webp";
 import menuCat from "./assets/menu-cat.svg";
 import { startSelectionLookup } from "./src/selection-lookup";
 import { sentence } from "./src/copy";
+import { containsHan, translate, type RelatedEntry } from "./src/dictionary";
 import { EntryView } from "./src/entry-view";
 import { LibraryPage } from "./src/library-pages";
 import { createDictionaryState, type DictionaryState, type Label } from "./src/state";
-import { Button, Note } from "./src/ui";
+import { Button, Icon, Note, PressRow } from "./src/ui";
 
 type ScreenProps = { state: DictionaryState; label: Label };
 
@@ -110,16 +111,43 @@ function Toolbar(props: ScreenProps) {
   </View>;
 }
 
+function ReverseResults(props: { state: DictionaryState }) {
+  const matchingDefinition = (match: RelatedEntry) => {
+    const preferred = translate(match, props.state.variant());
+    const term = props.state.term();
+    return preferred?.includes(term) ? preferred : [match.zh, match.zhHant].find((value) => value?.includes(term));
+  };
+  return <View class="mx-auto w-full max-w-3xl min-h-0 flex-1 gap-4 px-6 pt-7 pb-4 lg:px-8">
+    <Text role="header" class="text-2xl font-bold text-foreground">
+      {sentence("reverseResults", props.state.term(), props.state.language())}
+    </Text>
+    <List testID="reverse-results" class="min-h-0 flex-1" each={props.state.reverseResults()} estimatedItemSize={62}
+      keyExtractor={(match) => match.id}>
+      {(match) => <PressRow testID={`reverse-result-${match().id}`} class="flex-row items-center gap-3 px-3 py-2.5"
+        label={`${match().word} · ${matchingDefinition(match()) ?? ""}`}
+        onPress={() => { const { query, id } = match(); void props.state.openWord(query, id); }}>
+        <View class="min-w-0 flex-1 gap-0.5">
+          <Text class="text-lg font-semibold text-foreground">{match().word}</Text>
+          <Text class="text-sm leading-6 text-muted-foreground"
+            style={{ fontFamily: props.state.data().readingFont || "system-ui" }}>{matchingDefinition(match())}</Text>
+        </View>
+        <Icon name="arrow" color="muted-foreground" size={16} />
+      </PressRow>}
+    </List>
+  </View>;
+}
+
 function SearchScreen(props: ScreenProps) {
   const { state, label: t } = props;
   return <>
     {!state.loading() && state.entry() && <EntryView {...props} entry={state.entry()!} />}
-    {(state.loading() || !state.entry()) && <View class="mx-auto w-full max-w-3xl gap-3 px-6 py-8">
+    {!state.loading() && state.reverseResults().length > 0 && <ReverseResults state={state} />}
+    {(state.loading() || (!state.entry() && state.reverseResults().length === 0)) && <View class="mx-auto w-full max-w-3xl gap-3 px-6 py-8">
       <Note warning={state.failed()} text={state.loading()
         ? t("loadingDictionary")
         : state.failed()
           ? t("loadFailed")
-          : sentence("notFound", state.term(), state.language())} />
+          : sentence(containsHan(state.term()) ? "reverseNotFound" : "notFound", state.term(), state.language())} />
       {state.failed() && <Button label={t("retry")} variant="secondary" class="self-start"
         onPress={() => void state.openWord(state.term())} />}
     </View>}

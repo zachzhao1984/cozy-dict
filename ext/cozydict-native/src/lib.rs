@@ -28,6 +28,13 @@ impl Dictionary {
             .await
             .map_err(|error| error.to_string())?
     }
+
+    /// Returns up to thirty English headwords matching a Chinese definition as JSON.
+    pub async fn reverse_lookup(query: String) -> Result<String, String> {
+        blocking(move || dictionary::reverse_lookup(&query))
+            .await
+            .map_err(|error| error.to_string())?
+    }
 }
 
 /// Reads the selected text from the focused macOS app with accessibility permission.

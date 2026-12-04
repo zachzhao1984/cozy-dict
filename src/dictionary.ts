@@ -53,12 +53,20 @@ export function normalize(text: string): string {
   return text.normalize("NFC").trim().replace(/[‘’]/g, "'").replace(/\s+/g, " ").toLowerCase();
 }
 
+export function containsHan(text: string): boolean {
+  return /\p{Script=Han}/u.test(text);
+}
+
 export async function search(text: string): Promise<string[]> {
   return JSON.parse(await Dictionary.search(normalize(text)));
 }
 
 export async function lookup(text: string): Promise<Entry[]> {
   return JSON.parse(await Dictionary.lookup(normalize(text)));
+}
+
+export async function reverseLookup(text: string): Promise<RelatedEntry[]> {
+  return JSON.parse(await Dictionary.reverseLookup(normalize(text)));
 }
 
 export function translate(value: Translation, variant: Variant): string | null {

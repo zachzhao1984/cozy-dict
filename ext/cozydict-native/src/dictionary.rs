@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::io::Cursor;
 use std::sync::Mutex;
 
@@ -73,6 +73,63 @@ pub fn lookup(key: &str) -> std::result::Result<String, String> {
     })
 }
 
+pub fn reverse_lookup(term: &str) -> std::result::Result<String, String> {
+    if term.is_empty() || term.len() > 512 {
+        return Ok("[]".into());
+    }
+    query(|db| {
+        let mut statement = db.prepare_cached(
+            "SELECT e.id, lower(e.word), e.word, s.zh, s.zh_hant,
+                    e.layer != 'core', e.rank, s.idx
+             FROM senses s JOIN entries e ON e.id = s.entry_id
+             WHERE instr(s.zh, ?1) > 0 OR instr(s.zh_hant, ?1) > 0
+             UNION ALL
+             SELECT p.id, lower(p.phrase), p.phrase, s.zh, s.zh_hant, 0, NULL, s.idx
+             FROM phrase_senses s JOIN phrases p ON p.id = s.phrase_id
+             WHERE instr(s.zh, ?1) > 0 OR instr(s.zh_hant, ?1) > 0",
+        )?;
+        let rows = statement.query_map([term], |row| {
+            let entry = RelatedEntry::read(row)?;
+            let exactness = [entry.zh.as_deref(), entry.zh_hant.as_deref()]
+                .into_iter()
+                .flatten()
+                .map(|definition| definition_rank(definition, term))
+                .min()
+                .unwrap_or(2);
+            let supplemental: bool = row.get(5)?;
+            let frequency = row.get::<_, Option<i64>>(6)?.unwrap_or(i64::MAX);
+            let sense_index: i64 = row.get(7)?;
+            Ok(((exactness, supplemental, frequency, sense_index), entry))
+        })?;
+        let mut hits = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        hits.sort_unstable_by(|(a_rank, a), (b_rank, b)| {
+            a_rank.cmp(b_rank)
+                .then(a.query.cmp(&b.query))
+                .then(a.id.cmp(&b.id))
+        });
+        let mut seen = HashSet::new();
+        Ok(hits
+            .into_iter()
+            .filter_map(|(_, entry)| seen.insert(entry.query.clone()).then_some(entry))
+            .take(30)
+            .collect::<Vec<_>>())
+    })
+}
+
+fn definition_rank(definition: &str, term: &str) -> u8 {
+    if definition.trim() == term {
+        return 0;
+    }
+    match definition
+        .split([',', '，', '、', ';', '；'])
+        .position(|part| part.trim() == term)
+    {
+        Some(0) => 0,
+        Some(_) => 1,
+        None => 2,
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Entry {
@@ -129,6 +186,18 @@ struct RelatedEntry {
     word: String,
     zh: Option<String>,
     zh_hant: Option<String>,
+}
+
+impl RelatedEntry {
+    fn read(row: &Row<'_>) -> rusqlite::Result<Self> {
+        Ok(Self {
+            id: row.get(0)?,
+            query: row.get(1)?,
+            word: row.get(2)?,
+            zh: row.get(3)?,
+            zh_hant: row.get(4)?,
+        })
+    }
 }
 
 impl Sense {
@@ -255,15 +324,7 @@ fn related_entries(
     params: impl rusqlite::Params,
 ) -> rusqlite::Result<Vec<RelatedEntry>> {
     let mut statement = db.prepare_cached(sql)?;
-    let rows = statement.query_map(params, |row| {
-        Ok(RelatedEntry {
-            id: row.get(0)?,
-            query: row.get(1)?,
-            word: row.get(2)?,
-            zh: row.get(3)?,
-            zh_hant: row.get(4)?,
-        })
-    })?;
+    let rows = statement.query_map(params, RelatedEntry::read)?;
     rows.collect()
 }
 

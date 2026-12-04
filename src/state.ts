@@ -2,7 +2,7 @@ import { DockIcon } from "cozydict-native";
 import { batch, computed, setColorScheme, setTheme, signal } from "nsh";
 import baseTheme from "../theme.json";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
-import { lookup, normalize, pronounce, search, type Accent, type Entry, type Variant } from "./dictionary";
+import { containsHan, lookup, normalize, pronounce, reverseLookup, search, type Accent, type Entry, type RelatedEntry, type Variant } from "./dictionary";
 import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type UserData } from "./user-data";
 import type { SidebarIcon } from "./sidebar-icons";
 
@@ -14,6 +14,7 @@ export function createDictionaryState() {
   const term = signal("");
   const suggestions = signal<string[]>([]);
   const entries = signal<Entry[]>([]);
+  const reverseResults = signal<RelatedEntry[]>([]);
   const selected = signal(0);
   const selectedPart = signal(0);
   const visits = signal<{ query: string; entryId?: string }[]>([]);
@@ -78,7 +79,7 @@ export function createDictionaryState() {
     input.set(value);
     clearSuggestions();
     const key = normalize(value);
-    if (!key) return;
+    if (!key || containsHan(key)) return;
     const version = suggestionVersion;
     suggestionTimer = setTimeout(async () => {
       try {
@@ -93,6 +94,7 @@ export function createDictionaryState() {
   async function openWord(value: string, entryId?: string, preview = false, navigationIndex?: number) {
     const key = normalize(value);
     if (!key) return;
+    const reverse = containsHan(key);
     const version = ++lookupVersion;
     batch(() => {
       clearSuggestions();
@@ -104,10 +106,12 @@ export function createDictionaryState() {
       speechError.set(false);
     });
     try {
-      const matches = await lookup(key);
+      const matches = reverse ? [] : await lookup(key);
+      const reversed = reverse ? await reverseLookup(key) : [];
       if (version !== lookupVersion) return;
       batch(() => {
         entries.set(matches);
+        reverseResults.set(reversed);
         selectEntry(Math.max(0, matches.findIndex(({ id }) => id === entryId)), false);
         if (navigationIndex !== undefined) {
           visitIndex.set(navigationIndex);
@@ -122,12 +126,12 @@ export function createDictionaryState() {
         }
         loading.set(false);
       });
-      if (!preview && navigationIndex === undefined && matches.length > 0) {
+      if (!preview && navigationIndex === undefined && (matches.length > 0 || reversed.length > 0)) {
         void changeData((current) => ({
           ...current,
           history: [key, ...current.history.filter((word) => word !== key)].slice(0, 100),
         }));
-      } else if (matches.length === 0 && normalize(input()) === key) {
+      } else if (!reverse && matches.length === 0 && normalize(input()) === key) {
         changeInput(input());
       }
     } catch (error) {
@@ -135,6 +139,7 @@ export function createDictionaryState() {
       if (version !== lookupVersion) return;
       batch(() => {
         entries.set([]);
+        reverseResults.set([]);
         failed.set(true);
         loading.set(false);
       });
@@ -198,7 +203,7 @@ export function createDictionaryState() {
   return {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
     canGoBack, canGoForward, goBack: () => moveVisit(-1), goForward: () => moveVisit(1),
-    term, entries, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
+    term, entries, reverseResults, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
     speaking, speechError, speak, toggleFavorite, language, label, theme,
     setInterfaceFont: (font: string) => void changeData((current) => {
       const interfaceFont = font.trim();

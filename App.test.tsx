@@ -34,6 +34,45 @@ test("looks up real entries, examples and relations offline", async () => {
   expect(app.value("id:search-input")).toBe("hardware");
 });
 
+test("reverse lookup finds ranked English words and phrases offline in both Chinese scripts", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.setNetworkState({ kind: "none" });
+  await app.waitFor("text:record");
+  await app.type("id:search-input", "人工智能");
+  await app.submit("id:search-input");
+  await app.waitFor("text:「人工智能」的英文词条");
+  await app.waitFor("id:reverse-result-ph_artificial-intelligence");
+  expect(app.texts()).toContain("AI");
+  expect(app.layout("id:reverse-result-ph_artificial-intelligence")!.y).toBeLessThan(app.layout("text:prompt")!.y);
+  await app.press("id:reverse-result-ph_artificial-intelligence");
+  await app.waitFor("id:entry-title");
+  expect(app.value("id:search-input")).toBe("artificial intelligence");
+  expect(app.shows("id:reverse-results")).toBe(false);
+  await app.press("id:history-back");
+  await app.waitFor("id:reverse-results");
+  expect(app.value("id:search-input")).toBe("人工智能");
+
+  await app.clear("id:search-input");
+  await app.type("id:search-input", "軟體");
+  await app.press("id:submit-search");
+  await app.waitFor("id:reverse-result-w001592");
+  expect(app.texts()).toContain("軟體, 軟體程式");
+  await app.press("id:reverse-result-w001592");
+  await app.waitFor("text:programs used by a computer");
+
+  await app.clear("id:search-input");
+  await app.type("id:search-input", "照顾");
+  await app.submit("id:search-input");
+  await app.waitFor("id:reverse-result-ph_look-after");
+  expect(app.texts().filter((text) => text === "care")).toEqual(["care"]);
+
+  await app.clear("id:search-input");
+  await app.type("id:search-input", "龘龘龘龘");
+  await app.submit("id:search-input");
+  await app.waitFor("text:未找到「龘龘龘龘」对应的英文词条。试试近义词或更短的词语。");
+  expect(app.requests()).toEqual([]);
+});
+
 test("falls back to system speech when online synthesis fails", async () => {
   const calls: string[] = [];
   const app = await open("./App.tsx", {

@@ -18,8 +18,8 @@ export const copy = {
     hant: "本機記錄讀取或儲存失敗。",
   },
 
-  searchLabel: { en: "Search for an English word or phrase", zh: "搜索英文单词或短语", hant: "搜尋英文單字或片語" },
-  searchPlaceholder: { en: "Search a word or phrase", zh: "输入英文单词或短语", hant: "輸入英文單字或片語" },
+  searchLabel: { en: "Search for a Chinese or English word or phrase", zh: "搜索中英文词语或短语", hant: "搜尋中英文詞語或片語" },
+  searchPlaceholder: { en: "Search a word or phrase", zh: "输入中文或英文", hant: "輸入中文或英文" },
   goBack: { en: "Back", zh: "后退", hant: "上一頁" },
   goForward: { en: "Forward", zh: "前进", hant: "下一頁" },
   clearSearch: { en: "Clear search", zh: "清空搜索", hant: "清空搜尋" },
@@ -178,6 +178,16 @@ export const sentences = {
     en: (term: string) => `No entry for “${term}”. Try another spelling or a suggestion above.`,
     zh: (term: string) => `未找到「${term}」。试试其他拼写或上方的搜索候选。`,
     hant: (term: string) => `找不到「${term}」。試試其他拼法或上方的搜尋建議。`,
+  },
+  reverseResults: {
+    en: (term: string) => `English matches for “${term}”`,
+    zh: (term: string) => `「${term}」的英文词条`,
+    hant: (term: string) => `「${term}」的英文詞條`,
+  },
+  reverseNotFound: {
+    en: (term: string) => `No English matches for “${term}”. Try another Chinese word or a shorter phrase.`,
+    zh: (term: string) => `未找到「${term}」对应的英文词条。试试近义词或更短的词语。`,
+    hant: (term: string) => `找不到「${term}」對應的英文詞條。試試近義詞或更短的詞語。`,
   },
   baseForm: {
     en: (term: string) => `Base form of “${term}”`,
