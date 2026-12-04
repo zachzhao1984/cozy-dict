@@ -91,6 +91,8 @@ export const copy = {
   selectionClose: { en: "Close", zh: "关闭", hant: "關閉" },
   menuBarIcon: { en: "Menu bar icon", zh: "菜单栏图标", hant: "選單列圖示" },
   menuBarNote: { en: "Keep Cozydict in the menu bar when its window is closed.", zh: "关闭窗口后，Cozydict 仍可从菜单栏打开。", hant: "關閉視窗後，仍可從選單列開啟 Cozydict。" },
+  trayIcon: { en: "System tray icon", zh: "系统托盘图标", hant: "系統匣圖示" },
+  trayNote: { en: "Keep Cozydict in the system tray when its window is closed.", zh: "关闭窗口后，Cozydict 仍可从系统托盘打开。", hant: "關閉視窗後，仍可從系統匣開啟 Cozydict。" },
   show: { en: "Show", zh: "显示", hant: "顯示" },
   hide: { en: "Hide", zh: "隐藏", hant: "隱藏" },
   sidebarIcon: { en: "App icon", zh: "应用图标", hant: "應用程式圖示" },

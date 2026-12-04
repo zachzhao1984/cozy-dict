@@ -74,9 +74,11 @@ function Settings(props: PageProps) {
         {state.data().selectionLookup && !state.selectionTrusted() && <Note warning text={t("selectionPermission")} />}
       </View>
       <Rule />
+    </>}
+    {(platform.os === "macos" || platform.os === "windows") && <>
       <View class="gap-3">
-        <Section text={t("menuBarIcon")} />
-        <Note text={t("menuBarNote")} />
+        <Section text={t(platform.os === "windows" ? "trayIcon" : "menuBarIcon")} />
+        <Note text={t(platform.os === "windows" ? "trayNote" : "menuBarNote")} />
         <Segmented>
           <Segment testID="menu-bar-show" label={t("show")} selected={state.data().showMenuBarIcon}
             onPress={() => state.setMenuBarIcon(true)} />
@@ -85,6 +87,8 @@ function Settings(props: PageProps) {
         </Segmented>
       </View>
       <Rule />
+    </>}
+    {platform.os === "macos" && <>
       <View class="gap-3">
         <Section text={t("sidebarIcon")} />
         <Note text={t("sidebarIconNote")} />

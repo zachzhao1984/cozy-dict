@@ -129,14 +129,14 @@ function App() {
       }
     });
   }
-  if (platform.os === "macos") {
-    startSelectionLookup(state);
+  if (platform.os === "macos") startSelectionLookup(state);
+  if (platform.os === "macos" || platform.os === "windows") {
     const window = currentWindow();
     const show = () => { window.show(); window.focus(); };
     window.on("closePress", () => {
       if (state.preferencesReady() && state.data().showMenuBarIcon) window.hide();
     });
-    Application.on("reopen", show);
+    if (platform.os === "macos") Application.on("reopen", show);
     effect(() => {
       const enabled = state.preferencesReady() && state.data().showMenuBarIcon;
       window.set({ closeOnPress: !enabled });

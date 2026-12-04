@@ -543,7 +543,35 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.1.2");
+  expect(app.texts()).toContain("Cozydict 1.1.3");
+});
+
+test("Windows tray keeps the app available and follows its saved setting", async () => {
+  const trayUpdates: ({ menu: { label: string; onSelect: () => void }[] } | null)[] = [];
+  const app = await open("./App.tsx", { ...desktop, platform: "windows", modules: {
+    ...desktop.modules,
+    "nsh/desktop": { "Tray.set": (tray: { menu: { label: string; onSelect: () => void }[] } | null) => { trayUpdates.push(tray); } },
+  } });
+  await app.waitFor("text:record");
+  await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
+  const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
+  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Quit"]);
+  await app.press("id:nav-settings");
+  await app.waitFor("text:系统托盘图标");
+  await app.press("id:menu-bar-hide");
+  await app.waitUntil(() => trayUpdates.at(-1) === null);
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").showMenuBarIcon === false);
+  const saved = app.storage()["lexicon.user.v2"];
+  await app.window("main").pressClose();
+  expect(app.quit()).toBe(true);
+  const reopened = await open("./App.tsx", { ...desktop, platform: "windows", storage: { "lexicon.user.v2": saved } });
+  await reopened.waitFor("text:record");
+  await reopened.press("id:nav-settings");
+  await reopened.press("id:menu-bar-show");
+  await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").showMenuBarIcon === true);
+  await reopened.window("main").pressClose();
+  expect(reopened.quit()).toBe(false);
+  expect(reopened.window("main").state()!.visible).toBe(false);
 });
 
 test("remembers whether the menu bar icon is visible", async () => {
