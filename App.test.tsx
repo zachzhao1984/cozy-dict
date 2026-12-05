@@ -652,6 +652,66 @@ test("looks up selected text without saving it to history", async () => {
   expect(selectionReads).toBe(count);
 });
 
+test("closes selection panel on an outside press and does not reopen the same selection", async () => {
+  let outside = false;
+  let selected = "global";
+  let watches = 0;
+  let stops = 0;
+  const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
+    "DockIcon.set": () => {}, "Selection.requestPermission": () => true, "Selection.trusted": () => true,
+    "Selection.read": () => JSON.stringify({ text: selected, pid: 42, x: 100, y: 100, width: 60, height: 20 }),
+    "Selection.watchOutsidePress": () => { watches++; },
+    "Selection.takeOutsidePress": () => { const value = outside; outside = false; return value; },
+    "Selection.stopOutsidePress": () => { stops++; },
+  } } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.press("id:selection-on");
+  await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
+  expect(watches).toBeGreaterThan(0);
+  await app.wait(250);
+  expect(app.windowIds().includes("selection-lookup")).toBe(true);
+  const beforeSettingsChange = stops;
+  await app.press("id:theme-dark");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").theme === "dark");
+  expect(stops).toBe(beforeSettingsChange);
+  outside = true;
+  await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
+  expect(stops).toBeGreaterThan(0);
+  await app.wait(800);
+  expect(app.windowIds().includes("selection-lookup")).toBe(false);
+  selected = "software";
+  await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
+  await app.waitFor("text:programs used by a computer");
+  await app.press("id:selection-off");
+  await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
+});
+
+test("Windows selection lookup opens a panel and stops when disabled", async () => {
+  let reads = 0;
+  let outside = false;
+  const app = await open("./App.tsx", { ...desktop, platform: "windows", modules: { "cozydict-native": {
+    "DockIcon.set": () => {}, "Selection.requestPermission": () => true, "Selection.trusted": () => true,
+    "Selection.read": () => { reads++; return JSON.stringify({ text: "global", pid: 42, x: 100, y: 100, width: 0, height: 0 }); },
+    "Selection.watchOutsidePress": () => {},
+    "Selection.takeOutsidePress": () => { const result = outside; outside = false; return result; },
+    "Selection.stopOutsidePress": () => {},
+  } } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.waitFor("text:在支持选区的其他应用中选中英文时显示释义；文字仅在本机处理。");
+  expect(reads).toBe(0);
+  await app.press("id:selection-on");
+  await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
+  await app.waitFor("text:affecting the whole world");
+  outside = true;
+  await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
+  await app.press("id:selection-off");
+  const count = reads;
+  await app.wait(800);
+  expect(reads).toBe(count);
+});
+
 test("gives headword descenders room", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
@@ -669,11 +729,11 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.2.0");
+  expect(app.texts()).toContain("Cozydict 1.3.0");
 });
 
 test("Windows tray keeps the app available and follows its saved setting", async () => {
-  const trayUpdates: ({ menu: { label: string; onSelect: () => void }[] } | null)[] = [];
+  const trayUpdates: ({ menu: { label: string; checked?: boolean; onSelect: () => void }[] } | null)[] = [];
   const app = await open("./App.tsx", { ...desktop, platform: "windows", modules: {
     ...desktop.modules,
     "nsh/desktop": { "Tray.set": (tray: { menu: { label: string; onSelect: () => void }[] } | null) => { trayUpdates.push(tray); } },
@@ -681,7 +741,8 @@ test("Windows tray keeps the app available and follows its saved setting", async
   await app.waitFor("text:record");
   await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
   const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
-  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Quit"]);
+  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "划词查词", "Quit"]);
+  expect(tray.menu[2].checked).toBe(false);
   await app.press("id:nav-settings");
   await app.waitFor("text:系统托盘图标");
   await app.press("id:menu-bar-hide");
@@ -701,16 +762,22 @@ test("Windows tray keeps the app available and follows its saved setting", async
 });
 
 test("remembers whether the menu bar icon is visible", async () => {
-  const trayUpdates: ({ menu: { label: string; onSelect: () => void }[] } | null)[] = [];
+  const trayUpdates: ({ menu: { label: string; checked?: boolean; onSelect: () => void }[] } | null)[] = [];
   const app = await open("./App.tsx", { ...desktop, modules: {
     ...desktop.modules,
-    "nsh/desktop": { "Tray.set": (tray: { menu: { label: string; onSelect: () => void }[] } | null) => { trayUpdates.push(tray); } },
+    "cozydict-native": { ...desktop.modules["cozydict-native"], "Selection.requestPermission": () => false, "Selection.trusted": () => false },
+    "nsh/desktop": { "Tray.set": (tray: { menu: { label: string; checked?: boolean; onSelect: () => void }[] } | null) => { trayUpdates.push(tray); } },
   } });
   await app.waitFor("text:record");
   await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
   const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
-  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Quit"]);
+  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "划词查词", "Quit"]);
+  expect(tray.menu[2].checked).toBe(false);
   await app.press("id:nav-settings");
+  await app.press("id:selection-on");
+  await app.waitUntil(() => trayUpdates.at(-1)?.menu[2].checked === true);
+  await app.press("id:selection-off");
+  await app.waitUntil(() => trayUpdates.at(-1)?.menu[2].checked === false);
   await app.waitFor("text:菜单栏图标");
   await app.press("id:menu-bar-hide");
   await app.waitUntil(() => trayUpdates.at(-1) === null);

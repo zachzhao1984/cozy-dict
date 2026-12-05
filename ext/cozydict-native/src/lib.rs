@@ -37,7 +37,7 @@ impl Dictionary {
     }
 }
 
-/// Reads the selected text from the focused macOS app with accessibility permission.
+/// Reads selected text from supported desktop apps without the clipboard.
 #[module]
 pub struct Selection;
 
@@ -53,6 +53,48 @@ impl Selection {
     pub async fn read() -> Result<Option<String>, String> {
         blocking(selection::read).await.map_err(|error| error.to_string())
     }
+
+    /// Watches for a pointer press outside the panel's screen bounds.
+    pub async fn watch_outside_press(x: f64, y: f64, width: f64, height: f64) -> Result<(), String> {
+        #[cfg(target_os = "macos")]
+        if !run_on_main_thread(move || unsafe { cozy_selection_watch(x, y, width, height) })
+            .await.map_err(|error| error.to_string())? {
+            return Err("Unable to start pointer monitor".into());
+        }
+        #[cfg(target_os = "windows")]
+        selection::windows::watch(x, y, width, height)?;
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        let _ = (x, y, width, height);
+        Ok(())
+    }
+
+    /// Consumes whether a pointer press occurred outside the watched bounds.
+    pub async fn take_outside_press() -> Result<bool, String> {
+        #[cfg(target_os = "macos")]
+        { return run_on_main_thread(|| unsafe { cozy_selection_take_outside_press() })
+            .await.map_err(|error| error.to_string()); }
+        #[cfg(target_os = "windows")]
+        { return Ok(selection::windows::take_outside_press()); }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        Ok(false)
+    }
+
+    /// Stops watching pointer presses.
+    pub async fn stop_outside_press() -> Result<(), String> {
+        #[cfg(target_os = "macos")]
+        run_on_main_thread(|| unsafe { cozy_selection_stop_watch() })
+            .await.map_err(|error| error.to_string())?;
+        #[cfg(target_os = "windows")]
+        selection::windows::stop_watch();
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "macos")]
+unsafe extern "C" {
+    fn cozy_selection_watch(x: f64, y: f64, width: f64, height: f64) -> bool;
+    fn cozy_selection_take_outside_press() -> bool;
+    fn cozy_selection_stop_watch();
 }
 
 /// Updates the running application's Dock icon on macOS.

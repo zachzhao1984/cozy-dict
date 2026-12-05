@@ -85,17 +85,17 @@ function Settings(props: PageProps) {
   const updateConfigured = !info.development && shellInfo().version != null;
   return <PageBody>
     <PageTitle text={t("settingsTitle")} />
-    {platform.os === "macos" && <>
+    {(platform.os === "macos" || platform.os === "windows") && <>
       <View class="gap-3">
         <Section text={t("selectionLookup")} />
-        <Note text={t("selectionNote")} />
+        <Note text={t(platform.os === "windows" ? "selectionNoteWindows" : "selectionNote")} />
         <Segmented>
           <Segment testID="selection-on" label={t("selectionEnable")} selected={state.data().selectionLookup}
             onPress={() => { Selection.requestPermission(); state.setSelectionLookup(true); }} />
           <Segment testID="selection-off" label={t("selectionDisable")} selected={!state.data().selectionLookup}
             onPress={() => state.setSelectionLookup(false)} />
         </Segmented>
-        {state.data().selectionLookup && !state.selectionTrusted() && <Note warning text={t("selectionPermission")} />}
+        {platform.os === "macos" && state.data().selectionLookup && !state.selectionTrusted() && <Note warning text={t("selectionPermission")} />}
       </View>
       <Rule />
     </>}

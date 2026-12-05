@@ -1,4 +1,26 @@
-//! macOS accessibility selection reader. No events, clipboard, or text are recorded.
+//! Accessibility selection readers. No events, clipboard, or text are recorded.
+#[cfg(target_os = "windows")]
+#[path = "selection_windows.rs"]
+pub(crate) mod windows;
+
+fn eligible_text(text: &str) -> bool {
+    !text.is_empty()
+        && text.chars().any(|c| c.is_ascii_alphabetic())
+        && text.chars().all(|c| c.is_ascii_alphabetic() || c.is_ascii_whitespace() || "-'’".contains(c))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn accepts_english_words_and_phrases_only() {
+        assert!(super::eligible_text("look after"));
+        assert!(super::eligible_text("don't"));
+        assert!(!super::eligible_text(" "));
+        assert!(!super::eligible_text("p@ssw0rd"));
+        assert!(!super::eligible_text("中文"));
+    }
+}
+
 #[cfg(target_os = "macos")]
 mod macos {
     use std::ffi::{CString, c_char, c_void};
@@ -187,12 +209,7 @@ mod macos {
         let selected = attribute(element.0, "AXSelectedText")?;
         let text = string(selected.0, 128)?;
         let text = text.trim();
-        if text.is_empty()
-            || !text.chars().any(|c| c.is_ascii_alphabetic())
-            || !text
-                .chars()
-                .all(|c| c.is_ascii_alphabetic() || c.is_ascii_whitespace() || "-'’".contains(c))
-        {
+        if !super::eligible_text(text) {
             return None;
         }
         let event = Owned(unsafe { CGEventCreate(ptr::null()) });
@@ -213,31 +230,25 @@ mod macos {
 
 pub fn trusted() -> bool {
     #[cfg(target_os = "macos")]
-    {
-        macos::trusted()
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        false
-    }
+    { macos::trusted() }
+    #[cfg(target_os = "windows")]
+    { true }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    { false }
 }
 pub fn request() -> bool {
     #[cfg(target_os = "macos")]
-    {
-        macos::request()
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        false
-    }
+    { macos::request() }
+    #[cfg(target_os = "windows")]
+    { true }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    { false }
 }
 pub fn read() -> Option<String> {
     #[cfg(target_os = "macos")]
-    {
-        macos::read()
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        None
-    }
+    { macos::read() }
+    #[cfg(target_os = "windows")]
+    { windows::read() }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    { None }
 }

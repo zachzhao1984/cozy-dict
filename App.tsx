@@ -1,3 +1,4 @@
+import { Selection } from "cozydict-native";
 import { appInfo, computed, createMotion, effect, Image, List, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
@@ -292,7 +293,7 @@ function App() {
       }
     });
   }
-  if (platform.os === "macos") startSelectionLookup(state);
+  if (platform.os === "macos" || platform.os === "windows") startSelectionLookup(state);
   if (platform.os === "macos" || platform.os === "windows") {
     const window = currentWindow();
     const show = () => { window.show(); window.focus(); };
@@ -309,6 +310,12 @@ function App() {
         menu: [
           { label: "Open Cozydict", onSelect: show },
           { label: "Settings", onSelect: () => { state.navigate("settings"); show(); } },
+          { label: state.label("selectionLookup"), checked: state.data().selectionLookup,
+            onSelect: () => {
+              const enabled = !state.data().selectionLookup;
+              if (enabled) Selection.requestPermission();
+              state.setSelectionLookup(enabled);
+            } },
           { label: "Quit", onSelect: () => Application.quit() },
         ],
       } : null);
