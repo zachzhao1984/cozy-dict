@@ -308,15 +308,15 @@ function App() {
         icon: menuCat,
         tooltip: "Cozydict",
         menu: [
-          { label: "Open Cozydict", onSelect: show },
-          { label: "Settings", onSelect: () => { state.navigate("settings"); show(); } },
+          { label: state.label("trayOpen"), onSelect: show },
+          { label: state.label("navSettings"), onSelect: () => { state.navigate("settings"); show(); } },
           { label: state.label("selectionLookup"), checked: state.data().selectionLookup,
             onSelect: () => {
               const enabled = !state.data().selectionLookup;
               if (enabled) Selection.requestPermission();
               state.setSelectionLookup(enabled);
             } },
-          { label: "Quit", onSelect: () => Application.quit() },
+          { label: state.label("trayQuit"), onSelect: () => Application.quit() },
         ],
       } : null);
     });

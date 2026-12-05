@@ -729,7 +729,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.3.0");
+  expect(app.texts()).toContain("Cozydict 1.3.1");
 });
 
 test("Windows tray keeps the app available and follows its saved setting", async () => {
@@ -741,7 +741,7 @@ test("Windows tray keeps the app available and follows its saved setting", async
   await app.waitFor("text:record");
   await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
   const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
-  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "划词查词", "Quit"]);
+  expect(tray.menu.map((item) => item.label)).toEqual(["打开 Cozydict", "设置", "划词查词", "退出"]);
   expect(tray.menu[2].checked).toBe(false);
   await app.press("id:nav-settings");
   await app.waitFor("text:系统托盘图标");
@@ -761,6 +761,36 @@ test("Windows tray keeps the app available and follows its saved setting", async
   expect(reopened.window("main").state()!.visible).toBe(false);
 });
 
+test("all tray menu labels follow the interface language on macOS and Windows", async () => {
+  for (const os of ["macos", "windows"] as const) {
+    const updates: ({ menu: { label: string; checked?: boolean }[] } | null)[] = [];
+    const app = await open("./App.tsx", { ...desktop, platform: os, modules: {
+      ...desktop.modules,
+      "cozydict-native": { ...desktop.modules["cozydict-native"], "Selection.requestPermission": () => false, "Selection.trusted": () => false },
+      "nsh/desktop": { "Tray.set": (tray: { menu: { label: string; checked?: boolean }[] } | null) => { updates.push(tray); } },
+    } });
+    await app.waitFor("text:record");
+    await app.waitUntil(() => updates.at(-1)?.menu[2]?.label === "划词查词");
+    await app.press("id:nav-settings");
+    await app.press("id:selection-on");
+    await app.waitUntil(() => updates.at(-1)?.menu[2]?.checked === true);
+    await app.press("id:interface-en");
+    await app.waitUntil(() => updates.at(-1)?.menu[2]?.label === "Look up selected text");
+    expect(updates.at(-1)?.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Look up selected text", "Quit"]);
+    expect(updates.at(-1)?.menu[2]?.checked).toBe(true);
+    await app.press("id:interface-hant");
+    await app.waitUntil(() => updates.at(-1)?.menu[2]?.label === "劃詞查詞");
+    expect(updates.at(-1)?.menu.map((item) => item.label)).toEqual(["開啟 Cozydict", "設定", "劃詞查詞", "結束"]);
+    expect(updates.at(-1)?.menu[2]?.checked).toBe(true);
+    await app.press("id:interface-zh");
+    await app.waitUntil(() => updates.at(-1)?.menu[2]?.label === "划词查词");
+    expect(updates.at(-1)?.menu.map((item) => item.label)).toEqual(["打开 Cozydict", "设置", "划词查词", "退出"]);
+    expect(updates.at(-1)?.menu[2]?.checked).toBe(true);
+    await app.press("id:selection-off");
+    await app.waitUntil(() => updates.at(-1)?.menu[2]?.checked === false);
+  }
+});
+
 test("remembers whether the menu bar icon is visible", async () => {
   const trayUpdates: ({ menu: { label: string; checked?: boolean; onSelect: () => void }[] } | null)[] = [];
   const app = await open("./App.tsx", { ...desktop, modules: {
@@ -771,7 +801,7 @@ test("remembers whether the menu bar icon is visible", async () => {
   await app.waitFor("text:record");
   await app.waitUntil(() => trayUpdates.some((tray) => tray !== null));
   const tray = trayUpdates.filter((value) => value !== null).at(-1)!;
-  expect(tray.menu.map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "划词查词", "Quit"]);
+  expect(tray.menu.map((item) => item.label)).toEqual(["打开 Cozydict", "设置", "划词查词", "退出"]);
   expect(tray.menu[2].checked).toBe(false);
   await app.press("id:nav-settings");
   await app.press("id:selection-on");

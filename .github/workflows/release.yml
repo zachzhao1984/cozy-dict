@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  NSH_VERSION: v0.8.0
+  NSH_VERSION: v0.8.1
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_RELEASE_DEBUG: '0'
 
@@ -49,6 +49,14 @@ jobs:
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libclang-dev
+      - name: Install appimagetool
+        if: matrix.target == 'linux'
+        run: |
+          tool="$RUNNER_TEMP/appimagetool"
+          curl --fail --location --retry 3 --output "$tool" https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $tool" | sha256sum -c -
+          chmod +x "$tool"
+          echo "NSH_APPIMAGETOOL=$tool" >> "$GITHUB_ENV"
       - name: Install NSH
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,9 +89,20 @@ jobs:
         run: |
           if [ "$TARGET" = macos ]; then
             nsh package --target macos --arch "$MACOS_ARCH" --out "$RUNNER_TEMP/package"
+          elif [ "$TARGET" = linux ]; then
+            nsh package --target linux --format appimage --out "$RUNNER_TEMP/package"
           else
             nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
           fi
+      - name: Verify and name Linux AppImage
+        if: matrix.target == 'linux'
+        run: |
+          version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
+          image="$RUNNER_TEMP/package/Cozydict-x86_64.AppImage"
+          test -s "$image"
+          python -c 'import sys; f=open(sys.argv[1], "rb"); assert f.read(4) == b"\x7fELF", "AppImage is not an ELF executable"; f.seek(8); assert f.read(3) == b"AI\x02", "Not a type 2 AppImage"' "$image"
+          chmod +x "$image"
+          mv "$image" "$RUNNER_TEMP/package/Cozydict-$version-linux-x86_64.AppImage"
       - name: Verify and name Windows installer
         if: matrix.target == 'windows'
         run: |
@@ -111,6 +130,7 @@ jobs:
           name: desktop-${{ matrix.name }}
           path: |
             ${{ runner.temp }}/package/*-linux-*.tar.gz
+            ${{ runner.temp }}/package/*-linux-*.AppImage
             ${{ runner.temp }}/package/*-macos-*.tar.gz
             ${{ runner.temp }}/package/*-windows-*.zip
             ${{ runner.temp }}/package/*-windows-*-setup.exe
@@ -138,10 +158,11 @@ jobs:
           sha256sum -c nsh-linux-x86_64.tar.gz.sha256
           tar -xzf nsh-linux-x86_64.tar.gz
           echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"
-      - name: Verify Windows installer
+      - name: Verify release packages
         run: |
           version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
           test -s "release/Cozydict-$version-windows-x86_64-setup.exe"
+          test -s "release/Cozydict-$version-linux-x86_64.AppImage"
       - name: Generate update manifest
         run: |
           nsh update-manifest release/*.tar.gz release/*.zip --out release

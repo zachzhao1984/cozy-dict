@@ -12,6 +12,8 @@ export const copy = {
   navHistory: { en: "History", zh: "历史", hant: "歷史" },
   navFavorites: { en: "Favorites", zh: "收藏", hant: "收藏" },
   navSettings: { en: "Settings", zh: "设置", hant: "設定" },
+  trayOpen: { en: "Open Cozydict", zh: "打开 Cozydict", hant: "開啟 Cozydict" },
+  trayQuit: { en: "Quit", zh: "退出", hant: "結束" },
   storageError: {
     en: "Local records couldn't be read or saved.",
     zh: "本地记录读取或保存失败。",
