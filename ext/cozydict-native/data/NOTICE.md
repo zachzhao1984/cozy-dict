@@ -6,6 +6,11 @@
 | [wordfreq](https://github.com/rspeer/wordfreq) | frequency ranking | data: CC BY-SA 4.0 |
 | [CMUdict](https://github.com/cmusphinx/cmudict) | US pronunciation, syllable stress | BSD-2-Clause |
 | [OpenCC](https://github.com/BYVoid/OpenCC) | Simplified → Traditional character conversion (`s2tw`; Taiwan wording reviewed by model) | Apache-2.0 |
+| [NGSL 1.2](https://www.newgeneralservicelist.com/new-general-service-list) and [NAWL 1.2](https://www.newgeneralservicelist.com/new-academic-word-list), by Charles Browne, Brent Culligan and Joseph Phillips | Membership tags, word lists and Anki decks. Matched official headwords against the core dictionary and reordered matches by dictionary frequency | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M), by Hexgrad and contributors | Optional US/UK audio synthesized from dictionary IPA using the official `af_heart` and `bf_emma` voices | Model and voices: Apache-2.0 |
+
+The official 1.2 inputs were [NGSL_12_stats.csv](https://www.newgeneralservicelist.com/s/NGSL_12_stats.csv)
+and [NAWL_12_stats.csv](https://www.newgeneralservicelist.com/s/NAWL_12_stats.csv).
 
 All definitions, English glosses, register labels, CEFR estimates, word families and affix analyses
 are newly written and reviewed by large language models (primarily Claude models; proper-noun round-2 review includes Gemini 4 Neon; see each entry's `meta`).

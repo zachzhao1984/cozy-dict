@@ -6,8 +6,8 @@ use rusqlite::{Connection, MAIN_DB, Row, params};
 use serde::Serialize;
 use zip::ZipArchive;
 
-const ARCHIVE: &[u8] = include_bytes!("../data/open-learner-dict-1.0.0-sqlite.zip");
-const DATABASE_SIZE: usize = 77_574_144;
+const ARCHIVE: &[u8] = include_bytes!("../data/open-learner-dict-1.1.0-sqlite.zip");
+const DATABASE_SIZE: usize = 78_024_704;
 static DATABASE: Mutex<Option<Connection>> = Mutex::new(None);
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -356,4 +356,23 @@ fn load_examples_and_relations(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{lookup, reverse_lookup, search};
+    use serde_json::Value;
+
+    #[test]
+    fn bundled_dictionary_supports_word_phrase_and_reverse_lookup() {
+        let suggestions: Vec<String> = serde_json::from_str(&search("softw").unwrap()).unwrap();
+        assert!(suggestions.iter().any(|word| word == "software"));
+
+        let words: Vec<Value> = serde_json::from_str(&lookup("software").unwrap()).unwrap();
+        assert!(words.iter().any(|word| word["word"] == "software"));
+        assert!(lookup("looked after").unwrap().contains("to take care of"));
+
+        let results: Vec<Value> = serde_json::from_str(&reverse_lookup("軟體").unwrap()).unwrap();
+        assert!(results.iter().any(|result| result["query"] == "software"));
+    }
 }

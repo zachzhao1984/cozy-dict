@@ -73,7 +73,7 @@ nsh package --target linux --format appimage
 
 ## 词典数据
 
-Cozydict 随应用分发 greypapl 的 [open-learner-dict v1.0.0 官方 SQLite 原包](https://github.com/greypapl/open-learner-dict/releases/tag/v1.0.0)，数据许可为 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原包及上游署名文件位于 [`ext/cozydict-native/data/`](ext/cozydict-native/data/)。
+Cozydict 随应用分发 greypapl 的 [open-learner-dict v1.1.0 官方 SQLite 原包](https://github.com/greypapl/open-learner-dict/releases/tag/v1.1.0)，数据许可为 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原包及上游署名文件位于 [`ext/cozydict-native/data/`](ext/cozydict-native/data/)。
 
 <details>
 <summary>校验与恢复词库</summary>
@@ -84,8 +84,8 @@ Cozydict 随应用分发 greypapl 的 [open-learner-dict v1.0.0 官方 SQLite �
 python3 scripts/fetch-dictionary.py
 ```
 
-- 发布包 SHA-256：`b7a22ea35e8e41177ae5831d3fca9d7a03621500c23d1c7414a64b31d05af45c`
-- SQLite SHA-256：`ff27f5e08305f6dee8625dae5b71b017acdb5f92671d09988efefe509319afba`
+- 发布包 SHA-256：`ccf43a3ca2ed35e1fb96d444228beadf2adda2aab2f6d82c14181870e6de6bf3`
+- SQLite SHA-256：`8dee23c057038e4170f4a7d25a21d65b5f671c40c33fd4f1f624b7e79990db60`
 
 </details>
 

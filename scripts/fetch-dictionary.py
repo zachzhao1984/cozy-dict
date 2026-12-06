@@ -8,11 +8,11 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 FILENAME = f"open-learner-dict-{VERSION}-sqlite.zip"
 URL = f"https://github.com/greypapl/open-learner-dict/releases/download/v{VERSION}/{FILENAME}"
-ARCHIVE_SHA256 = "b7a22ea35e8e41177ae5831d3fca9d7a03621500c23d1c7414a64b31d05af45c"
-DATABASE_SHA256 = "ff27f5e08305f6dee8625dae5b71b017acdb5f92671d09988efefe509319afba"
+ARCHIVE_SHA256 = "ccf43a3ca2ed35e1fb96d444228beadf2adda2aab2f6d82c14181870e6de6bf3"
+DATABASE_SHA256 = "8dee23c057038e4170f4a7d25a21d65b5f671c40c33fd4f1f624b7e79990db60"
 DATA = Path(__file__).resolve().parents[1] / "ext" / "cozydict-native" / "data"
 
 
