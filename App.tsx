@@ -316,6 +316,8 @@ function App() {
               if (enabled) Selection.requestPermission();
               state.setSelectionLookup(enabled);
             } },
+          { label: state.label("mascotAnimation"), checked: state.data().mascotAnimation,
+            onSelect: () => state.setMascotAnimation(!state.data().mascotAnimation) },
           { label: state.label("trayQuit"), onSelect: () => Application.quit() },
         ],
       } : null);
