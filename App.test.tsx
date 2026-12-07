@@ -203,6 +203,7 @@ test("loads legacy preferences, history and favorites and saves only supported d
     showMenuBarIcon: true,
     mascotAnimation: true,
     selectionLookup: false,
+    selectionModifier: "alt",
     interfaceFont: "",
     readingFont: "",
     history: ["heavy rain", "software"],
@@ -748,7 +749,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.4.0");
+  expect(app.texts()).toContain("Cozydict 1.4.1");
 });
 
 test("Windows tray keeps the app available and follows its saved setting", async () => {
