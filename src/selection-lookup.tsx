@@ -10,7 +10,7 @@ type SelectedText = { text: string; pid: number; x: number; y: number; width?: n
 const popupWidth = 360;
 const popupHeight = 240;
 
-/** Watches only while enabled. Selected text stays in memory and is never saved to history. */
+/** Watches only while enabled and records successful lookups in history. */
 export function startSelectionLookup(state: DictionaryState) {
   const word = signal("");
   const result = signal<Entry | null>(null);
@@ -115,11 +115,12 @@ export function startSelectionLookup(state: DictionaryState) {
         closePopup();
         return;
       }
-      const value = await Selection.read();
-      if (!active || generation !== revision) return;
+      const modifier = state.data().selectionModifier;
+      const value = await Selection.read(modifier);
+      if (!active || generation !== revision || modifier !== state.data().selectionModifier) return;
       if (!value) { previous = ""; return; }
       const selection = JSON.parse(value) as SelectedText;
-      const key = `${selection.pid}:${selection.text}${selection.height ? `:${selection.x}:${selection.y}:${selection.width}:${selection.height}` : ""}`;
+      const key = `${modifier}:${selection.pid}:${selection.text}${selection.height ? `:${selection.x}:${selection.y}:${selection.width}:${selection.height}` : ""}`;
       if (key === previous) return;
       previous = key;
       const current = ++revision;
@@ -129,7 +130,10 @@ export function startSelectionLookup(state: DictionaryState) {
       await showPopup(selection, current);
       if (!active || current !== revision) return;
       const entries = await lookup(selection.text);
-      if (active && current === revision) result.set(entries[0] ?? null);
+      if (active && current === revision) {
+        result.set(entries[0] ?? null);
+        if (entries.length) state.recordHistory(selection.text);
+      }
     } catch (error) {
       console.warn("Selection lookup failed", error);
       if (active) result.set(null);

@@ -49,9 +49,9 @@ impl Selection {
     /// Asks macOS to show its accessibility permission prompt.
     pub fn request_permission() -> bool { selection::request() }
 
-    /// Reads an eligible selection without accessing the clipboard.
-    pub async fn read() -> Result<Option<String>, String> {
-        blocking(selection::read).await.map_err(|error| error.to_string())
+    /// Reads an eligible selection only while its required modifier is held.
+    pub async fn read(modifier: String) -> Result<Option<String>, String> {
+        blocking(move || selection::read(&modifier)).await.map_err(|error| error.to_string())
     }
 
     /// Watches for a pointer press outside the panel's screen bounds.

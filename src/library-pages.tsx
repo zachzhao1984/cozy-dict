@@ -95,6 +95,13 @@ function Settings(props: PageProps) {
           <Segment testID="selection-off" label={t("selectionDisable")} selected={!state.data().selectionLookup}
             onPress={() => state.setSelectionLookup(false)} />
         </Segmented>
+        <Text class="text-sm" style={{ color: token("muted-foreground") }}>{t("selectionModifier")}</Text>
+        <Segmented>
+          <Segment testID="selection-modifier-alt" label={platform.os === "macos" ? "Option" : "Alt"} selected={state.data().selectionModifier === "alt"}
+            onPress={() => state.setSelectionModifier("alt")} />
+          <Segment testID="selection-modifier-control" label="Control" selected={state.data().selectionModifier === "control"}
+            onPress={() => state.setSelectionModifier("control")} />
+        </Segmented>
         {platform.os === "macos" && state.data().selectionLookup && !state.selectionTrusted() && <Note warning text={t("selectionPermission")} />}
       </View>
       <Rule />

@@ -9,7 +9,7 @@ use windows::Win32::{
     UI::{
         Accessibility::{CUIAutomation, IUIAutomation, IUIAutomationTextPattern, UIA_TextPatternId},
         HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
-        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON, VK_MBUTTON},
+        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_MENU, VK_CONTROL},
         WindowsAndMessaging::GetCursorPos,
     },
 };
@@ -81,9 +81,14 @@ impl Drop for Apartment {
     fn drop(&mut self) { unsafe { CoUninitialize() } }
 }
 
-pub fn read() -> Option<String> {
+fn modifier_held(modifier: &str) -> bool {
+    let key = match modifier { "alt" => VK_MENU, "control" => VK_CONTROL, _ => return false };
+    (unsafe { GetAsyncKeyState(i32::from(key.0)) }) < 0
+}
+
+pub fn read(modifier: &str) -> Option<String> {
     // Wait for the selection gesture to finish before showing a panel.
-    if unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0 { return None; }
+    if !modifier_held(modifier) || unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0 { return None; }
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok().ok()? };
     let _apartment = Apartment;
     // Every UI Automation object is released before this thread leaves COM.
@@ -98,7 +103,7 @@ pub fn read() -> Option<String> {
         if ranges.Length().ok()? != 1 { return None; }
         let text = ranges.GetElement(0).ok()?.GetText(129).ok()?.to_string();
         let text = text.trim();
-        if text.chars().count() > 128 || !super::eligible_text(text) { return None; }
+        if !modifier_held(modifier) || text.chars().count() > 128 || !super::eligible_text(text) { return None; }
         let mut point = POINT::default();
         GetCursorPos(&mut point).ok()?;
         let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);

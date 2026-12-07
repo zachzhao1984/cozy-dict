@@ -3,7 +3,7 @@ import { batch, computed, setColorScheme, setTheme, signal } from "nsh";
 import baseTheme from "../theme.json";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { containsHan, lookup, normalize, pronounce, reverseLookup, search, type Accent, type Entry, type RelatedEntry, type Variant } from "./dictionary";
-import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type UserData } from "./user-data";
+import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type SelectionModifier, type UserData } from "./user-data";
 import type { SidebarIcon } from "./sidebar-icons";
 
 export type Page = "search" | "history" | "favorites" | "settings";
@@ -91,6 +91,15 @@ export function createDictionaryState() {
     }, 100);
   }
 
+  function recordHistory(value: string) {
+    const key = normalize(value);
+    if (!key) return;
+    void changeData((current) => ({
+      ...current,
+      history: [key, ...current.history.filter((word) => word !== key)].slice(0, 100),
+    }));
+  }
+
   async function openWord(value: string, entryId?: string, preview = false, navigationIndex?: number) {
     const key = normalize(value);
     if (!key) return;
@@ -127,10 +136,7 @@ export function createDictionaryState() {
         loading.set(false);
       });
       if (!preview && navigationIndex === undefined && (matches.length > 0 || reversed.length > 0)) {
-        void changeData((current) => ({
-          ...current,
-          history: [key, ...current.history.filter((word) => word !== key)].slice(0, 100),
-        }));
+        recordHistory(key);
       } else if (!reverse && matches.length === 0 && normalize(input()) === key) {
         changeInput(input());
       }
@@ -212,6 +218,8 @@ export function createDictionaryState() {
     }),
     setReadingFont: (readingFont: string) => void changeData((current) => ({ ...current, readingFont: readingFont.trim() })),
     setMascotAnimation: (mascotAnimation: boolean) => void changeData((current) => ({ ...current, mascotAnimation })),
+    setSelectionModifier: (modifier: SelectionModifier) => void changeData((current) => ({ ...current, selectionModifier: modifier })),
+    recordHistory,
     setSelectionLookup: (selectionLookup: boolean) => void changeData((current) => ({ ...current, selectionLookup })),
     setMenuBarIcon: (showMenuBarIcon: boolean) => void changeData((current) => ({ ...current, showMenuBarIcon })),
     setSidebarIcon: (sidebarIcon: SidebarIcon) => void changeData((current) => {

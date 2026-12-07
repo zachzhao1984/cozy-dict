@@ -623,19 +623,26 @@ test("does not read selected text without accessibility permission", async () =>
   expect(app.windowIds().includes("selection-lookup")).toBe(false);
 });
 
-test("looks up selected text without saving it to history", async () => {
+test("looks up selected text with the chosen modifier and saves matches to history", async () => {
   let selectionReads = 0;
+  let held = "";
   let selectionY = 100;
+  let selected = "global";
+  const requested: string[] = [];
   const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
     "DockIcon.set": () => {},
     "Selection.requestPermission": () => true,
     "Selection.trusted": () => true,
-    "Selection.read": () => { selectionReads++; return JSON.stringify({ text: "global", pid: 42, x: 100, y: selectionY, width: 60, height: 20 }); },
+    "Selection.read": (modifier: string) => { selectionReads++; requested.push(modifier); return modifier === held ? JSON.stringify({ text: selected, pid: 42, x: 100, y: selectionY, width: 60, height: 20 }) : null; },
   } } });
   await app.waitFor("text:record");
   expect(selectionReads).toBe(0);
   await app.press("id:nav-settings");
   await app.press("id:selection-on");
+  await app.waitUntil(() => selectionReads > 0);
+  expect(requested[0]).toBe("alt");
+  expect(app.windowIds().includes("selection-lookup")).toBe(false);
+  held = "alt";
   await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
   await app.waitFor("text:affecting the whole world");
   await app.waitFor("id:selection-ipa-us");
@@ -644,12 +651,24 @@ test("looks up selected text without saving it to history", async () => {
   selectionY = 950;
   await app.waitUntil(() => app.window("selection-lookup").state()?.bounds.origin.y === 702);
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").selectionLookup === true);
-  expect(JSON.parse(app.storage()["lexicon.user.v2"]).history).toEqual([]);
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.[0] === "global");
+  expect(JSON.parse(app.storage()["lexicon.user.v2"]).history).toEqual(["global"]);
+  await app.press("id:selection-modifier-control");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").selectionModifier === "control");
+  held = "control";
+  await app.waitUntil(() => requested.includes("control"));
+  selected = "zzzznotaword";
+  await app.waitFor("text:没有找到释义。");
+  expect(JSON.parse(app.storage()["lexicon.user.v2"]).history).toEqual(["global"]);
   await app.press("id:selection-off");
   await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
   const count = selectionReads;
   await app.wait(800);
   expect(selectionReads).toBe(count);
+  const reopened = await open("./App.tsx", { ...desktop, storage: app.storage() });
+  await reopened.waitFor("text:record");
+  await reopened.press("id:nav-settings");
+  await reopened.waitUntil(() => reopened.viewStyle("id:selection-modifier-control")?.backgroundColor === "#fdfdffff");
 });
 
 test("closes selection panel on an outside press and does not reopen the same selection", async () => {
@@ -699,7 +718,7 @@ test("Windows selection lookup opens a panel and stops when disabled", async () 
   } } });
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
-  await app.waitFor("text:在支持选区的其他应用中选中英文时显示释义；文字仅在本机处理。");
+  await app.waitFor("text:在支持选区的其他应用中按住所选按键并划选英文；成功查词会保存在本机历史中。");
   expect(reads).toBe(0);
   await app.press("id:selection-on");
   await app.waitUntil(() => app.windowIds().includes("selection-lookup"));

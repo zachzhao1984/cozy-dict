@@ -94,6 +94,8 @@ mod macos {
     unsafe extern "C" {
         fn CGEventCreate(source: CFRef) -> CFRef;
         fn CGEventGetLocation(event: CFRef) -> Point;
+        fn CGEventSourceFlagsState(state: i32) -> u64;
+        fn CGEventSourceButtonState(state: i32, button: u32) -> bool;
     }
 
     struct Owned(CFRef);
@@ -181,8 +183,13 @@ mod macos {
             !options.0.is_null() && AXIsProcessTrustedWithOptions(options.0)
         }
     }
-    pub fn read() -> Option<String> {
-        if !trusted() {
+    fn modifier_held(modifier: &str) -> bool {
+        let mask = match modifier { "alt" => 1 << 19, "control" => 1 << 18, _ => return false };
+        unsafe { CGEventSourceFlagsState(0) & mask != 0 }
+    }
+
+    pub fn read(modifier: &str) -> Option<String> {
+        if !modifier_held(modifier) || unsafe { CGEventSourceButtonState(0, 0) } || !trusted() {
             return None;
         }
         let system = Owned(unsafe { AXUIElementCreateSystemWide() });
@@ -209,7 +216,7 @@ mod macos {
         let selected = attribute(element.0, "AXSelectedText")?;
         let text = string(selected.0, 128)?;
         let text = text.trim();
-        if !super::eligible_text(text) {
+        if !modifier_held(modifier) || !super::eligible_text(text) {
             return None;
         }
         let event = Owned(unsafe { CGEventCreate(ptr::null()) });
@@ -244,11 +251,11 @@ pub fn request() -> bool {
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     { false }
 }
-pub fn read() -> Option<String> {
+pub fn read(modifier: &str) -> Option<String> {
     #[cfg(target_os = "macos")]
-    { macos::read() }
+    { macos::read(modifier) }
     #[cfg(target_os = "windows")]
-    { windows::read() }
+    { windows::read(modifier) }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    { None }
+    { let _ = modifier; None }
 }

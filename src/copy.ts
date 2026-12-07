@@ -84,8 +84,9 @@ export const copy = {
   settingsTitle: { en: "Settings", zh: "设置", hant: "設定" },
 
   selectionLookup: { en: "Look up selected text", zh: "划词查词", hant: "劃詞查詞" },
-  selectionNote: { en: "Show a definition when you select English text in another app. Requires Accessibility access; text stays on this device.", zh: "在其他应用中选中英文时显示释义。需要辅助功能权限；文字仅在本机处理。", hant: "在其他應用程式中選取英文時顯示釋義。需要輔助使用權限；文字僅在本機處理。" },
-  selectionNoteWindows: { en: "Show a definition when you select English text in another app that supports text selection. Text stays on this device.", zh: "在支持选区的其他应用中选中英文时显示释义；文字仅在本机处理。", hant: "在支援選取文字的其他應用程式中選取英文時顯示釋義；文字僅在本機處理。" },
+  selectionNote: { en: "Hold the chosen key while selecting English text in another app. Requires Accessibility access; successful lookups are saved in local history.", zh: "在其他应用中按住所选按键并划选英文。需要辅助功能权限；成功查词会保存在本机历史中。", hant: "在其他應用程式中按住所選按鍵並選取英文。需要輔助使用權限；成功查詞會儲存在本機歷史中。" },
+  selectionNoteWindows: { en: "Hold the chosen key while selecting English text in a supported app. Successful lookups are saved in local history.", zh: "在支持选区的其他应用中按住所选按键并划选英文；成功查词会保存在本机历史中。", hant: "在支援選取文字的其他應用程式中按住所選按鍵並選取英文；成功查詞會儲存在本機歷史中。" },
+  selectionModifier: { en: "Required key", zh: "触发按键", hant: "觸發按鍵" },
   selectionPermission: { en: "Allow Cozydict in System Settings → Privacy & Security → Accessibility.", zh: "请在系统设置 → 隐私与安全性 → 辅助功能中允许 Cozydict。", hant: "請在系統設定 → 隱私權與安全性 → 輔助使用中允許 Cozydict。" },
   selectionEnable: { en: "On", zh: "开启", hant: "開啟" },
   selectionDisable: { en: "Off", zh: "关闭", hant: "關閉" },

@@ -8,6 +8,7 @@ const legacyStorageKey = "lexicon.user.v1";
 
 /** The appearance the app shows: the system's, or one the reader fixed. */
 export type Appearance = "light" | "dark" | "system";
+export type SelectionModifier = "alt" | "control";
 
 export interface SavedEntry {
   id: string;
@@ -25,6 +26,7 @@ export interface UserData {
   showMenuBarIcon: boolean;
   mascotAnimation: boolean;
   selectionLookup: boolean;
+  selectionModifier: SelectionModifier;
   interfaceFont: string;
   readingFont: string;
   history: string[];
@@ -39,6 +41,7 @@ export const defaults: UserData = {
   showMenuBarIcon: true,
   mascotAnimation: true,
   selectionLookup: false,
+  selectionModifier: "alt",
   interfaceFont: "",
   readingFont: "",
   history: [],
@@ -64,6 +67,7 @@ export async function readUserData(): Promise<UserData> {
     showMenuBarIcon: typeof data.showMenuBarIcon === "boolean" ? data.showMenuBarIcon : defaults.showMenuBarIcon,
     mascotAnimation: typeof data.mascotAnimation === "boolean" ? data.mascotAnimation : defaults.mascotAnimation,
     selectionLookup: typeof data.selectionLookup === "boolean" ? data.selectionLookup : defaults.selectionLookup,
+    selectionModifier: data.selectionModifier === "control" ? "control" : "alt",
     interfaceFont: typeof data.interfaceFont === "string" ? data.interfaceFont.slice(0, 128).trim() : "",
     readingFont: typeof data.readingFont === "string" ? data.readingFont.slice(0, 128).trim() : "",
     history: Array.isArray(data.history) ? data.history : defaults.history,
