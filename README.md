@@ -32,9 +32,10 @@
 | macOS · Apple 芯片 | `macos-aarch64.tar.gz` |
 | macOS · Intel | `macos-x86_64.tar.gz` |
 | Windows · x86-64 | `windows-x86_64-setup.exe` 安装程序；也可选择 ZIP 便携包 |
-| Linux · x86-64 | `linux-x86_64.AppImage`；也可选择 `linux-x86_64.tar.gz` |
+| Linux · x86-64 | `linux-x86_64.tar.gz` |
+| Linux · ARM64 | `linux-aarch64.tar.gz` |
 
-macOS 包尚未经过 Apple 公证，Windows 安装程序和应用尚未签名，系统可能提示或阻止打开。Linux AppImage 需要系统安装 GTK 4；首次运行前需赋予文件执行权限（`chmod +x Cozydict-*-linux-x86_64.AppImage`）。Linux 离线发音需要预先安装 eSpeak NG 或 eSpeak。
+macOS 包尚未经过 Apple 公证，Windows 安装程序和应用尚未签名，系统可能提示或阻止打开。Linux 离线发音需要预先安装 eSpeak NG 或 eSpeak。
 
 ## 功能
 
@@ -60,16 +61,16 @@ nsh run
 ```sh
 nsh package --target macos
 nsh package --target windows
-nsh package --target linux --format appimage
+nsh package --target linux
 ```
 
-桌面包需在对应系统上构建。Windows 安装程序由 Inno Setup 编译；Linux 构建依赖 GTK、WebKitGTK 开发包和 `appimagetool`。系统发音分别使用 macOS `AVSpeechSynthesizer`、Windows `System.Speech` 或 Linux eSpeak。
+桌面包需在对应系统上构建。Windows 安装程序由 Inno Setup 编译；Linux 构建依赖 GTK 和 WebKitGTK 开发包。系统发音分别使用 macOS `AVSpeechSynthesizer`、Windows `System.Speech` 或 Linux eSpeak。
 
 ## 更新与发布
 
 正式包启动时会静默检查更新，也可在设置中手动检查；下载和安装由 NSH 的更新提示处理。开发运行不检查更新。
 
-发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 分别构建 Linux、Windows、macOS Apple 芯片和 macOS Intel 包，生成 `latest.json` 并发布 Release。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
+发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 分别构建 Linux x86-64、Linux ARM64、Windows、macOS Apple 芯片和 macOS Intel 包，生成 `latest.json` 并发布 Release。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
 
 ## 词典数据
 

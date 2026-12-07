@@ -22,7 +22,13 @@ jobs:
           - name: linux-x86_64
             os: ubuntu-24.04
             target: linux
+            archive_arch: x86_64
             nsh_asset: nsh-linux-x86_64.tar.gz
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            target: linux
+            archive_arch: aarch64
+            nsh_asset: nsh-linux-arm64.tar.gz
           - name: windows-x86_64
             os: windows-2022
             target: windows
@@ -49,14 +55,6 @@ jobs:
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libclang-dev
-      - name: Install appimagetool
-        if: matrix.target == 'linux'
-        run: |
-          tool="$RUNNER_TEMP/appimagetool"
-          curl --fail --location --retry 3 --output "$tool" https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
-          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $tool" | sha256sum -c -
-          chmod +x "$tool"
-          echo "NSH_APPIMAGETOOL=$tool" >> "$GITHUB_ENV"
       - name: Install NSH
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,20 +87,20 @@ jobs:
         run: |
           if [ "$TARGET" = macos ]; then
             nsh package --target macos --arch "$MACOS_ARCH" --out "$RUNNER_TEMP/package"
-          elif [ "$TARGET" = linux ]; then
-            nsh package --target linux --format appimage --out "$RUNNER_TEMP/package"
           else
             nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
           fi
-      - name: Verify and name Linux AppImage
+      - name: Verify Linux package architecture
         if: matrix.target == 'linux'
+        env:
+          ARCHIVE_ARCH: ${{ matrix.archive_arch }}
         run: |
           version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
-          image="$RUNNER_TEMP/package/Cozydict-x86_64.AppImage"
-          test -s "$image"
-          python -c 'import sys; f=open(sys.argv[1], "rb"); assert f.read(4) == b"\x7fELF", "AppImage is not an ELF executable"; f.seek(8); assert f.read(3) == b"AI\x02", "Not a type 2 AppImage"' "$image"
-          chmod +x "$image"
-          mv "$image" "$RUNNER_TEMP/package/Cozydict-$version-linux-x86_64.AppImage"
+          archive="$RUNNER_TEMP/package/Cozydict-$version-linux-$ARCHIVE_ARCH.tar.gz"
+          test -s "$archive"
+          mkdir -p "$RUNNER_TEMP/package-check"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/package-check"
+          python -c 'import struct,sys; data=open(sys.argv[1],"rb").read(20); assert data[:5] == b"\x7fELF\x02" and data[5] == 1, "Expected little-endian 64-bit ELF"; actual=struct.unpack("<H",data[18:20])[0]; expected={"x86_64":62,"aarch64":183}[sys.argv[2]]; assert actual == expected, f"Incorrect ELF architecture: {actual}, expected {expected}"' "$RUNNER_TEMP/package-check/Cozydict/Cozydict" "$ARCHIVE_ARCH"
       - name: Verify and name Windows installer
         if: matrix.target == 'windows'
         run: |
@@ -130,7 +128,6 @@ jobs:
           name: desktop-${{ matrix.name }}
           path: |
             ${{ runner.temp }}/package/*-linux-*.tar.gz
-            ${{ runner.temp }}/package/*-linux-*.AppImage
             ${{ runner.temp }}/package/*-macos-*.tar.gz
             ${{ runner.temp }}/package/*-windows-*.zip
             ${{ runner.temp }}/package/*-windows-*-setup.exe
@@ -162,7 +159,8 @@ jobs:
         run: |
           version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
           test -s "release/Cozydict-$version-windows-x86_64-setup.exe"
-          test -s "release/Cozydict-$version-linux-x86_64.AppImage"
+          test -s "release/Cozydict-$version-linux-x86_64.tar.gz"
+          test -s "release/Cozydict-$version-linux-aarch64.tar.gz"
       - name: Generate update manifest
         run: |
           nsh update-manifest release/*.tar.gz release/*.zip --out release

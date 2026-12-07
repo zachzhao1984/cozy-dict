@@ -748,7 +748,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.3.1");
+  expect(app.texts()).toContain("Cozydict 1.4.0");
 });
 
 test("Windows tray keeps the app available and follows its saved setting", async () => {
