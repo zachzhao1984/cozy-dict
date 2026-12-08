@@ -37,6 +37,28 @@
 
 macOS 包尚未经过 Apple 公证，Windows 安装程序和应用尚未签名，系统可能提示或阻止打开。Linux 离线发音需要预先安装 eSpeak NG 或 eSpeak。
 
+### 脚本安装
+
+脚本从 GitHub 最新正式 Release 下载对应的安装包，并根据 Release 提供的 SHA-256 校验文件。也可以在克隆本仓库后直接运行 `scripts/` 下的脚本。
+
+**Linux · x86-64 / ARM64**（需要 Python 3.11 或更新版本）：
+
+```sh
+curl -fL https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-linux.py -o install-cozydict.py
+python3 install-cozydict.py
+```
+
+脚本安装到 `~/.local/opt/Cozydict`，并在应用菜单中创建启动项，无需管理员权限。需要系统提供 GTK 4；离线系统语音另需 eSpeak。若安装目录或同名启动项已存在，脚本会停止，避免覆盖现有文件。安装后的应用可自行检查更新。
+
+**Windows · x86-64**（PowerShell 5.1 或更新版本）：
+
+```powershell
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-windows.ps1 -OutFile install-cozydict.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install-cozydict.ps1
+```
+
+Windows 脚本启动安装向导，由用户完成安装；`ExecutionPolicy Bypass` 只用于该 PowerShell 进程。安装程序未签名，Windows 可能显示安全提示。
+
 ## 功能
 
 - **查得清楚** — 词性、音标、中英释义和双语例句集中呈现；词形变化、词族及关联词按词库内容显示。
@@ -98,5 +120,6 @@ python3 scripts/fetch-dictionary.py
 | `theme.json` · `DESIGN.md` | 浅色与深色主题、界面规范 |
 | `ext/cozydict-native/` | 词典查询、系统集成与语音 |
 | `scripts/fetch-dictionary.py` | 校验或恢复词典数据 |
+| `scripts/install-linux.py` · `scripts/install-windows.ps1` | 下载、校验并安装正式包 |
 
 界面使用 [Native Shell](https://nsh.dev/) 构建，图标来自 [Lucide](https://lucide.dev)（ISC），经 `nsh-icon` 引入。
