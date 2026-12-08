@@ -246,6 +246,69 @@ test("mascot starts after three seconds, shows one sprite, and respects reduced 
   expect(reduced.shows("id:walking-cat")).toBe(false);
 });
 
+test("launch at login follows system state and handles failures on desktop platforms", async () => {
+  for (const os of ["macos", "windows", "linux"] as const) {
+    let enabled = true;
+    let reject = false;
+    let approval = false;
+    const calls: boolean[] = [];
+    const app = await open("./App.tsx", { ...desktop, platform: os, modules: {
+      ...desktop.modules,
+      "nsh": { "appInfo": () => ({ id: "io.github.zachzhao1984.cozydict", name: "Cozydict", version: "1.5.0", build: 12, development: false }) },
+      "cozydict-native": { ...desktop.modules["cozydict-native"], "DesktopSupport.trayAvailable": () => false },
+      "nsh/desktop": {
+        "Application.launchAtLogin": () => enabled,
+        "Application.setLaunchAtLogin": (value: boolean) => { calls.push(value); if (reject) throw new Error("denied"); enabled = value && !approval; },
+      },
+    } });
+    await app.waitFor("text:record");
+    await app.press("id:nav-settings");
+    await app.waitUntil(() => app.accessibility("id:launch-at-login")?.checked === "true");
+    expect(calls).toEqual([]);
+    await app.press("id:launch-at-login");
+    await app.waitUntil(() => calls.length === 1 && app.accessibility("id:launch-at-login")?.checked === "false");
+    expect(calls).toEqual([false]);
+    await app.press("id:launch-at-login");
+    await app.waitUntil(() => calls.length === 2 && app.accessibility("id:launch-at-login")?.checked === "true");
+    await app.press("id:launch-at-login");
+    await app.waitUntil(() => calls.length === 3 && app.accessibility("id:launch-at-login")?.checked === "false");
+    approval = true;
+    await app.press("id:launch-at-login");
+    await app.waitFor("text:请在系统登录项中允许 Cozydict，以完成设置。");
+    expect(app.accessibility("id:launch-at-login")?.checked).toBe("false");
+    reject = true;
+    await app.press("id:launch-at-login");
+    await app.waitFor("text:无法更改此设置，请检查系统的启动项设置。");
+    expect(app.accessibility("id:launch-at-login")?.checked).toBe("false");
+    reject = false;
+    approval = false;
+    enabled = true;
+    await app.press("id:nav-search");
+    await app.press("id:nav-settings");
+    await app.waitUntil(() => app.accessibility("id:launch-at-login")?.checked === "true");
+  }
+});
+
+test("login switch stays disabled when system status cannot be read", async () => {
+  const app = await open("./App.tsx", { ...desktop, modules: {
+    ...desktop.modules,
+    "nsh": { "appInfo": () => ({ id: "io.github.zachzhao1984.cozydict", name: "Cozydict", version: "1.5.0", build: 12, development: false }) },
+    "nsh/desktop": { "Application.launchAtLogin": () => { throw new Error("unavailable"); } },
+  } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.waitFor("text:无法更改此设置，请检查系统的启动项设置。");
+  expect(app.enabled("id:launch-at-login")).toBe(false);
+});
+
+test("launch at login is unavailable in development", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.waitFor("text:仅在安装后的应用中可用。");
+  expect(app.enabled("id:launch-at-login")).toBe(false);
+});
+
 test("mascot animation can be stopped, restored after restart, and turned on again", async () => {
   const app = await open("./App.tsx", { ...desktop, clock: {} });
   await app.press("id:nav-settings");

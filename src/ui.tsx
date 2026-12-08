@@ -182,9 +182,9 @@ export function TabItem(props: { label: string; selected: boolean; onPress: () =
   >{props.children}</Tab>;
 }
 
-export function Switch(props: { label: string; checked: boolean; onChange: (checked: boolean) => void; testID?: string }) {
+export function Switch(props: { label: string; checked: boolean; onChange: (checked: boolean) => void; testID?: string; disabled?: boolean }) {
   return <BaseSwitch testID={props.testID} accessibilityLabel={props.label}
-    checked={props.checked} onChange={({ checked }) => props.onChange(checked)}
+    checked={props.checked} disabled={props.disabled} onChange={({ checked }) => props.onChange(checked)}
     class="min-h-8 self-start flex-row items-center gap-3 rounded-md"
     trackClass="w-11 rounded-full bg-muted-foreground p-0.5 transition-colors duration-150 motion-reduce:transition-none checked:bg-primary active:bg-foreground checked:active:bg-primary-active"
     thumbClass="size-5 rounded-full bg-card transition-transform duration-150 motion-reduce:transition-none checked:translate-x-5"

@@ -1,6 +1,7 @@
 import { Selection } from "cozydict-native";
-import { appInfo, createMotion, effect, List, openUrl, platform, Scroll, signal, Text, token, View } from "nsh";
+import { appInfo, createMotion, effect, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { Input } from "nsh/base";
+import { Application, currentWindow } from "nsh/desktop";
 import { sentence } from "./copy";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import type { JSX } from "nsh/jsx-runtime";
@@ -83,6 +84,58 @@ function Settings(props: PageProps) {
   const { state, label: t } = props;
   const info = appInfo();
   const updateConfigured = !info.development && shellInfo().version != null;
+  const desktop = platform.os === "macos" || platform.os === "windows" || platform.os === "linux";
+  const loginEnabled = signal(false);
+  const loginKnown = signal(false);
+  const loginBusy = signal(false);
+  const loginMessage = signal<"error" | "approval" | null>(null);
+  let loginActive = true;
+
+  async function refreshLogin() {
+    if (loginBusy()) return;
+    loginBusy.set(true);
+    try {
+      const enabled = await Application.launchAtLogin();
+      if (loginActive) {
+        loginEnabled.set(enabled);
+        loginKnown.set(true);
+        if (enabled) loginMessage.set(null);
+      }
+    } catch (error) {
+      console.warn("Unable to read login item", error);
+      if (loginActive) { loginKnown.set(false); loginMessage.set("error"); }
+    } finally {
+      if (loginActive) loginBusy.set(false);
+    }
+  }
+  async function setLogin(enabled: boolean) {
+    if (loginBusy()) return;
+    loginBusy.set(true);
+    loginMessage.set(null);
+    try {
+      await Application.setLaunchAtLogin(enabled);
+      const actual = await Application.launchAtLogin();
+      if (loginActive) {
+        loginEnabled.set(actual);
+        loginKnown.set(true);
+        if (enabled && !actual) loginMessage.set("approval");
+      }
+    } catch (error) {
+      console.warn("Unable to change login item", error);
+      try {
+        const actual = await Application.launchAtLogin();
+        if (loginActive) { loginEnabled.set(actual); loginKnown.set(true); }
+      } catch { if (loginActive) loginKnown.set(false); }
+      if (loginActive) loginMessage.set("error");
+    } finally {
+      if (loginActive) loginBusy.set(false);
+    }
+  }
+  if (desktop && !info.development) effect(() => {
+    untracked(() => void refreshLogin());
+    const stop = currentWindow().on("focusChange", ({ focused }) => { if (focused) void refreshLogin(); });
+    return () => { loginActive = false; stop(); };
+  });
   return <PageBody>
     <PageTitle text={t("settingsTitle")} />
     {(platform.os === "macos" || platform.os === "windows") && <>
@@ -134,6 +187,15 @@ function Settings(props: PageProps) {
           ] as const).map((item) => <IconChoice image={item.id} label={t(item.label)} testID={`sidebar-icon-${item.id}`}
             selected={state.data().sidebarIcon === item.id} onPress={() => state.setSidebarIcon(item.id)} />)}
         </View>
+      </View>
+      <Rule />
+    </>}
+    {desktop && <>
+      <View class="gap-2">
+        <Switch testID="launch-at-login" label={t("launchAtLogin")} checked={loginEnabled()}
+          disabled={info.development || loginBusy() || !loginKnown()} onChange={(enabled) => void setLogin(enabled)} />
+        <Note text={t(info.development ? "launchAtLoginDevelopment" : "launchAtLoginNote")} />
+        {loginMessage() && <Note warning text={t(loginMessage() === "approval" ? "launchAtLoginApproval" : "launchAtLoginError")} />}
       </View>
       <Rule />
     </>}
