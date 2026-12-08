@@ -41,11 +41,11 @@ macOS 包尚未经过 Apple 公证，Windows 安装程序和应用尚未签名�
 
 脚本从 GitHub 最新正式 Release 下载对应的安装包，并根据 Release 提供的 SHA-256 校验文件。也可以在克隆本仓库后直接运行 `scripts/` 下的脚本。
 
-**Linux · x86-64 / ARM64**（需要 Python 3.11 或更新版本）：
+**Linux · x86-64 / ARM64**（需要 Bash、curl、jq、sha256sum 和 tar）：
 
 ```sh
-curl -fL https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-linux.py -o install-cozydict.py
-python3 install-cozydict.py
+curl -fL https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-linux.sh -o install-cozydict.sh
+bash install-cozydict.sh
 ```
 
 脚本安装到 `~/.local/opt/Cozydict`，并在应用菜单中创建启动项，无需管理员权限。需要系统提供 GTK 4；离线系统语音另需 eSpeak。若安装目录或同名启动项已存在，脚本会停止，避免覆盖现有文件。安装后的应用可自行检查更新。
@@ -120,6 +120,6 @@ python3 scripts/fetch-dictionary.py
 | `theme.json` · `DESIGN.md` | 浅色与深色主题、界面规范 |
 | `ext/cozydict-native/` | 词典查询、系统集成与语音 |
 | `scripts/fetch-dictionary.py` | 校验或恢复词典数据 |
-| `scripts/install-linux.py` · `scripts/install-windows.ps1` | 下载、校验并安装正式包 |
+| `scripts/install-linux.sh` · `scripts/install-windows.ps1` | 下载、校验并安装正式包 |
 
 界面使用 [Native Shell](https://nsh.dev/) 构建，图标来自 [Lucide](https://lucide.dev)（ISC），经 `nsh-icon` 引入。
