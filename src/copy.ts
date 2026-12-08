@@ -96,6 +96,7 @@ export const copy = {
   menuBarIcon: { en: "Menu bar icon", zh: "菜单栏图标", hant: "選單列圖示" },
   menuBarNote: { en: "Keep Cozydict in the menu bar when its window is closed.", zh: "关闭窗口后，Cozydict 仍可从菜单栏打开。", hant: "關閉視窗後，仍可從選單列開啟 Cozydict。" },
   trayIcon: { en: "System tray icon", zh: "系统托盘图标", hant: "系統匣圖示" },
+  trayLinuxNote: { en: "Requires a system tray and gdbus. GNOME needs an AppIndicator extension; without a tray, closing the window quits the app.", zh: "需要系统托盘和 gdbus；GNOME 还需要 AppIndicator 扩展。没有托盘时，关闭窗口会退出应用。", hant: "需要系統匣和 gdbus；GNOME 還需要 AppIndicator 擴充功能。沒有系統匣時，關閉視窗會結束應用程式。" },
   trayNote: { en: "Keep Cozydict in the system tray when its window is closed.", zh: "关闭窗口后，Cozydict 仍可从系统托盘打开。", hant: "關閉視窗後，仍可從系統匣開啟 Cozydict。" },
   show: { en: "Show", zh: "显示", hant: "顯示" },
   hide: { en: "Hide", zh: "隐藏", hant: "隱藏" },

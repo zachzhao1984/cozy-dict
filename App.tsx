@@ -1,4 +1,4 @@
-import { Selection } from "cozydict-native";
+import { DesktopSupport, Selection } from "cozydict-native";
 import { appInfo, computed, createMotion, effect, Image, List, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
 import { promptForUpdate, shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
@@ -294,15 +294,40 @@ function App() {
     });
   }
   if (platform.os === "macos" || platform.os === "windows") startSelectionLookup(state);
-  if (platform.os === "macos" || platform.os === "windows") {
+  if (platform.os === "macos" || platform.os === "windows" || platform.os === "linux") {
     const window = currentWindow();
+    const available = signal(platform.os !== "linux");
+    const trayEnabled = () => state.preferencesReady() && state.data().showMenuBarIcon && available();
     const show = () => { window.show(); window.focus(); };
+    if (platform.os === "linux") effect(() => {
+      let alive = true;
+      let checking = false;
+      const check = async () => {
+        if (checking) return;
+        checking = true;
+        try {
+          const next = await DesktopSupport.trayAvailable();
+          if (!alive) return;
+          if (available() && !next && !window.state()?.visible) window.show();
+          available.set(next);
+        } catch (error) {
+          console.warn("Unable to check Linux system tray", error);
+          if (alive) {
+            if (available() && !window.state()?.visible) window.show();
+            available.set(false);
+          }
+        } finally { checking = false; }
+      };
+      void check();
+      const timer = setInterval(() => void check(), 5000);
+      return () => { alive = false; clearInterval(timer); };
+    });
     window.on("closePress", () => {
-      if (state.preferencesReady() && state.data().showMenuBarIcon) window.hide();
+      if (trayEnabled()) window.hide();
     });
     if (platform.os === "macos") Application.on("reopen", show);
     effect(() => {
-      const enabled = state.preferencesReady() && state.data().showMenuBarIcon;
+      const enabled = trayEnabled();
       window.set({ closeOnPress: !enabled });
       Tray.set(enabled ? {
         icon: menuCat,
@@ -310,7 +335,7 @@ function App() {
         menu: [
           { label: state.label("trayOpen"), onSelect: show },
           { label: state.label("navSettings"), onSelect: () => { state.navigate("settings"); show(); } },
-          { label: state.label("selectionLookup"), checked: state.data().selectionLookup,
+          platform.os !== "linux" && { label: state.label("selectionLookup"), checked: state.data().selectionLookup,
             onSelect: () => {
               const enabled = !state.data().selectionLookup;
               if (enabled) Selection.requestPermission();

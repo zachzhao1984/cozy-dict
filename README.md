@@ -44,8 +44,7 @@ macOS 包尚未经过 Apple 公证，Windows 安装程序和应用尚未签名�
 **Linux · x86-64 / ARM64**（需要 Bash、curl、jq、sha256sum 和 tar）：
 
 ```sh
-curl -fL https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-linux.sh -o install-cozydict.sh
-bash install-cozydict.sh
+curl -fsSL https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-linux.sh | bash
 ```
 
 脚本安装到 `~/.local/opt/Cozydict`，并在应用菜单中创建启动项，无需管理员权限。需要系统提供 GTK 4；离线系统语音另需 eSpeak。若安装目录或同名启动项已存在，脚本会停止，避免覆盖现有文件。安装后的应用可自行检查更新。
@@ -53,17 +52,35 @@ bash install-cozydict.sh
 **Windows · x86-64**（PowerShell 5.1 或更新版本）：
 
 ```powershell
-Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-windows.ps1 -OutFile install-cozydict.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install-cozydict.ps1
+irm https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-windows.ps1 | iex
 ```
 
-Windows 脚本启动安装向导，由用户完成安装；`ExecutionPolicy Bypass` 只用于该 PowerShell 进程。安装程序未签名，Windows 可能显示安全提示。
+Windows 脚本启动安装向导，由用户完成安装。安装程序未签名，Windows 可能显示安全提示。
+
+### 脚本卸载
+
+卸载前请退出 Cozydict。脚本移除应用和对应的菜单项，保留本机历史、收藏和设置。
+
+**Linux**（适用于上述脚本安装的版本，需要 Bash 和 jq）：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/uninstall-linux.sh | bash
+```
+
+**Windows**（适用于安装向导安装的当前用户版本）：
+
+```powershell
+irm https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/uninstall-windows.ps1 | iex
+```
+
+Windows 会打开卸载向导；使用 ZIP 便携包时，请手动删除解压出的应用文件夹。Linux 手动解压的版本也需手动删除。
 
 ## 功能
 
 - **查得清楚** — 词性、音标、中英释义和双语例句集中呈现；词形变化、词族及关联词按词库内容显示。
 - **听见区别** — 美音、英音优先使用 Microsoft Edge 在线语音；联网或在线播放不可用时回退到系统语音。在线发音会将请求的词句发送给微软；离线语音取决于设备已安装的声音。
 - **随时回看** — 历史和收藏保存在本机，方便重温。
+- **留在托盘** — Linux 系统托盘提供打开、设置、猫咪动画和退出菜单；需要 `gdbus` 和支持 StatusNotifier 的桌面面板，GNOME 需要 AppIndicator 扩展。
 - **划词即查** — 在 macOS 或 Windows 开启划词查词后，按住 Option / Alt 或 Control 并选中英文查看释义。macOS 需要辅助功能权限；成功查到的词会保存在本机历史中。
 - **按自己的习惯阅读** — 支持明色、暗色和跟随系统；界面语言与释义语言可分别设置。
 
@@ -121,5 +138,6 @@ python3 scripts/fetch-dictionary.py
 | `ext/cozydict-native/` | 词典查询、系统集成与语音 |
 | `scripts/fetch-dictionary.py` | 校验或恢复词典数据 |
 | `scripts/install-linux.sh` · `scripts/install-windows.ps1` | 下载、校验并安装正式包 |
+| `scripts/uninstall-linux.sh` · `scripts/uninstall-windows.ps1` | 卸载应用并保留用户数据 |
 
 界面使用 [Native Shell](https://nsh.dev/) 构建，图标来自 [Lucide](https://lucide.dev)（ISC），经 `nsh-icon` 引入。

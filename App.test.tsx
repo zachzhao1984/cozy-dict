@@ -752,6 +752,67 @@ test("explains why updates are unavailable during development", async () => {
   expect(app.texts()).toContain("Cozydict 1.4.1");
 });
 
+test("Linux tray offers the desktop menu and keeps its setting across restart", async () => {
+  const updates: ({ menu: ({ label: string; checked?: boolean } | false)[] } | null)[] = [];
+  const app = await open("./App.tsx", { ...desktop, platform: "linux", modules: {
+    ...desktop.modules,
+    "cozydict-native": { ...desktop.modules["cozydict-native"], "DesktopSupport.trayAvailable": () => true },
+    "nsh/desktop": { "Tray.set": (tray: { menu: ({ label: string; checked?: boolean } | false)[] } | null) => { updates.push(tray); } },
+  } });
+  await app.waitFor("text:record");
+  await app.waitUntil(() => updates.some((value) => value !== null));
+  const menu = updates.filter((value) => value !== null).at(-1)!.menu.filter((item) => item !== false);
+  expect(menu.map((item) => item.label)).toEqual(["打开 Cozydict", "设置", "猫咪动画", "退出"]);
+  expect(menu[2].checked).toBe(true);
+  await app.press("id:nav-settings");
+  await app.waitFor("text:需要系统托盘和 gdbus；GNOME 还需要 AppIndicator 扩展。没有托盘时，关闭窗口会退出应用。");
+  await app.press("id:mascot-animation");
+  await app.waitUntil(() => updates.at(-1)?.menu.filter((item) => item !== false)[2]?.checked === false);
+  await app.press("id:interface-en");
+  await app.waitUntil(() => updates.at(-1)?.menu.filter((item) => item !== false)[0]?.label === "Open Cozydict");
+  expect(updates.at(-1)!.menu.filter((item) => item !== false).map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Cat animation", "Quit"]);
+  await app.window("main").pressClose();
+  expect(app.quit()).toBe(false);
+  expect(app.window("main").state()!.visible).toBe(false);
+  const reopened = await open("./App.tsx", { ...desktop, platform: "linux", storage: app.storage() });
+  await reopened.waitFor("text:record");
+  await reopened.press("id:nav-settings");
+  await reopened.press("id:menu-bar-hide");
+  await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").showMenuBarIcon === false);
+  await reopened.window("main").pressClose();
+  expect(reopened.quit()).toBe(true);
+});
+
+test("Linux restores a hidden window if the tray watcher disappears", async () => {
+  let available = true;
+  const updates: ({ menu: unknown[] } | null)[] = [];
+  const app = await open("./App.tsx", { ...desktop, platform: "linux", clock: {}, modules: {
+    ...desktop.modules,
+    "cozydict-native": { ...desktop.modules["cozydict-native"], "DesktopSupport.trayAvailable": () => available },
+    "nsh/desktop": { "Tray.set": (tray: { menu: unknown[] } | null) => { updates.push(tray); } },
+  } });
+  await app.waitFor("text:record");
+  await app.waitUntil(() => updates.some((value) => value !== null));
+  await app.window("main").pressClose();
+  expect(app.window("main").state()!.visible).toBe(false);
+  available = false;
+  await app.wait(5500);
+  await app.waitUntil(() => app.window("main").state()?.visible === true);
+  expect(updates.at(-1)).toBe(null);
+  await app.window("main").pressClose();
+  expect(app.quit()).toBe(true);
+});
+
+test("Linux closes normally when the desktop has no tray watcher", async () => {
+  const app = await open("./App.tsx", { ...desktop, platform: "linux", modules: {
+    ...desktop.modules,
+    "cozydict-native": { ...desktop.modules["cozydict-native"], "DesktopSupport.trayAvailable": () => false },
+  } });
+  await app.waitFor("text:record");
+  await app.window("main").pressClose();
+  expect(app.quit()).toBe(true);
+});
+
 test("Windows tray keeps the app available and follows its saved setting", async () => {
   const trayUpdates: ({ menu: { label: string; checked?: boolean; onSelect: () => void }[] } | null)[] = [];
   const app = await open("./App.tsx", { ...desktop, platform: "windows", modules: {

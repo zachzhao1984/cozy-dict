@@ -106,10 +106,11 @@ function Settings(props: PageProps) {
       </View>
       <Rule />
     </>}
-    {(platform.os === "macos" || platform.os === "windows") && <>
+    {(platform.os === "macos" || platform.os === "windows" || platform.os === "linux") && <>
       <View class="gap-3">
-        <Section text={t(platform.os === "windows" ? "trayIcon" : "menuBarIcon")} />
-        <Note text={t(platform.os === "windows" ? "trayNote" : "menuBarNote")} />
+        <Section text={t(platform.os === "macos" ? "menuBarIcon" : "trayIcon")} />
+        <Note text={t(platform.os === "macos" ? "menuBarNote" : "trayNote")} />
+        {platform.os === "linux" && <Note text={t("trayLinuxNote")} />}
         <Segmented>
           <Segment testID="menu-bar-show" label={t("show")} selected={state.data().showMenuBarIcon}
             onPress={() => state.setMenuBarIcon(true)} />

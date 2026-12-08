@@ -6,7 +6,30 @@ mod speech;
 
 #[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>();
+}
+
+/// Desktop integration capabilities of the current session.
+#[module]
+pub struct DesktopSupport;
+
+#[module]
+impl DesktopSupport {
+    /// Reports whether the Linux desktop has a StatusNotifier watcher.
+    pub async fn tray_available() -> Result<bool, String> {
+        blocking(|| {
+            #[cfg(target_os = "linux")]
+            {
+                std::process::Command::new("gdbus")
+                    .args(["call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.NameHasOwner", "--timeout", "2", "org.kde.StatusNotifierWatcher"])
+                    .output()
+                    .map(|output| output.status.success() && output.stdout.starts_with(b"(true,)"))
+                    .unwrap_or(false)
+            }
+            #[cfg(not(target_os = "linux"))]
+            { false }
+        }).await.map_err(|error| error.to_string())
+    }
 }
 
 /// Read-only queries against the bundled dictionary.
