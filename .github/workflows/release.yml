@@ -69,6 +69,11 @@ jobs:
             *) tar -xzf "$NSH_ASSET" -C "$RUNNER_TEMP/nsh-install" ;;
           esac
           echo "$RUNNER_TEMP/nsh-install/nsh/bin" >> "$GITHUB_PATH"
+      - name: Restore pinned NSH workspace dependencies
+        run: |
+          python scripts/check-nsh-workspace-lock.py
+          mkdir -p .nsh/rust
+          cp ci/nsh-workspace.lock .nsh/rust/Cargo.lock
       - name: Check version and tag
         env:
           REF_TYPE: ${{ github.ref_type }}

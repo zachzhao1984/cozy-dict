@@ -89,11 +89,15 @@ Windows 会打开卸载向导；使用 ZIP 便携包时，请手动删除解压�
 需要 [NSH 0.8.1](https://nsh.dev/)、Rust 和目标桌面平台的构建工具链：
 
 ```sh
+mkdir -p .nsh/rust
+[ -f .nsh/rust/Cargo.lock ] || cp ci/nsh-workspace.lock .nsh/rust/Cargo.lock
 nsh check
 nsh build
 nsh test
 nsh run
 ```
+
+首次构建使用仓库锁文件，确保图标模块与 NSH 0.8.1 使用相同的 `nsh-core`。Windows 上可用 PowerShell 执行 `New-Item -ItemType Directory -Force .nsh/rust; if (!(Test-Path .nsh/rust/Cargo.lock)) { Copy-Item ci/nsh-workspace.lock .nsh/rust/Cargo.lock }`。
 
 在对应平台打包，例如：
 
