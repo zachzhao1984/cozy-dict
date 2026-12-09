@@ -3,12 +3,13 @@ import { appInfo, createMotion, effect, List, openUrl, platform, Scroll, signal,
 import { Input } from "nsh/base";
 import { Application, currentWindow } from "nsh/desktop";
 import { sentence } from "./copy";
-import { promptForUpdate, shellInfo } from "nsh/updater";
+import { shellInfo } from "nsh/updater";
+import type { Updater } from "./updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
 import { Button, Icon, IconChoice, LibraryRow, Note, Rule, Section, Segment, Segmented, Switch } from "./ui";
 
-type PageProps = { state: DictionaryState; label: Label };
+type PageProps = { state: DictionaryState; label: Label; updater: Updater };
 
 function PageTitle(props: { text: string }) {
   return <Text role="header" class="text-4xl font-bold tracking-tight" style={{ color: token("foreground") }}>{props.text}</Text>;
@@ -272,7 +273,7 @@ function Settings(props: PageProps) {
       {!updateConfigured && <Note text={t(info.development ? "updatesDevelopment" : "updatesUnconfigured")} />}
       <Button testID="check-updates" variant="secondary" class="self-start" label={t("checkUpdates")}
         disabled={!updateConfigured}
-        onPress={() => void promptForUpdate({ locale: state.language() === "hant" ? "zh-TW" : state.language() })} />
+        onPress={() => void props.updater.check(state.language() === "hant" ? "zh-TW" : state.language())} />
     </View>
   </PageBody>;
 }

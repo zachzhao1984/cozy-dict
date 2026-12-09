@@ -1,6 +1,6 @@
 import { DesktopSupport, Selection } from "cozydict-native";
 import { appInfo, computed, createMotion, effect, Image, List, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
-import { promptForUpdate, shellInfo } from "nsh/updater";
+import { shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
 import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
 import type { Point, ViewRef } from "nsh/types";
@@ -15,6 +15,8 @@ import { EntryView } from "./src/entry-view";
 import { LibraryPage } from "./src/library-pages";
 import { createDictionaryState, type DictionaryState, type Label } from "./src/state";
 import { Button, Icon, Note, PressRow } from "./src/ui";
+import { createUpdater } from "./src/updater";
+import { UpdateOverlay } from "./src/update-overlay";
 
 type ScreenProps = { state: DictionaryState; label: Label };
 
@@ -282,6 +284,7 @@ function App() {
   let perch: ViewRef | undefined;
   const walking = signal(false);
   const state = createDictionaryState();
+  const updater = createUpdater();
   const animateMascot = computed(() => state.preferencesReady() && state.data().mascotAnimation && !reduceMotion());
   const label = state.label;
   if (!appInfo().development && shellInfo().version != null) {
@@ -289,7 +292,7 @@ function App() {
     effect(() => {
       if (!checked && state.preferencesReady()) {
         checked = true;
-        void promptForUpdate({ quiet: true, locale: state.language() === "hant" ? "zh-TW" : state.language() });
+        void updater.check(state.language() === "hant" ? "zh-TW" : state.language(), true);
       }
     });
   }
@@ -357,9 +360,10 @@ function App() {
       <Toolbar state={state} label={label} />
       {state.page() === "search"
         ? <SearchScreen state={state} label={label} />
-        : <LibraryPage state={state} label={label} />}
+        : <LibraryPage state={state} label={label} updater={updater} />}
     </View>
     {animateMascot() && <CatWalk walking={walking} setWalking={(value) => walking.set(value)} perch={() => perch} />}
+    <UpdateOverlay updater={updater} state={state} />
   </View>;
 }
 

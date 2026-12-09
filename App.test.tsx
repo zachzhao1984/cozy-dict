@@ -807,12 +807,32 @@ test("gives headword descenders room", async () => {
   expect(app.layout("id:entry-title")!.height).toBe(76);
 });
 
+test("startup and manual update checks share the in-app updater", async () => {
+  let checks = 0;
+  const app = await open("./App.tsx", { ...desktop, modules: {
+    "nsh": { "appInfo": () => ({ id: "io.github.zachzhao1984.cozydict", name: "Cozydict", version: "1.5.0", build: 12, development: false }) },
+    "cozydict-native": { ...desktop.modules["cozydict-native"], "UpdatePreferences.load": () => "{}" },
+    "nsh/updater": {
+      "shellInfo": { version: "1.5.0", build: 12, nshVersion: "0.8.1", packages: false },
+      "checkForUpdate": () => { checks += 1; return { version: "2.0.0", url: "https://example.com", canInstall: true, shell: false }; },
+    },
+  } });
+  await app.waitFor("text:record");
+  await app.waitFor("id:update-download");
+  expect(checks).toBe(1);
+  await app.press("id:update-later");
+  await app.press("id:nav-settings");
+  await app.press("id:check-updates");
+  await app.waitFor("id:update-download");
+  expect(checks).toBe(2);
+});
+
 test("explains why updates are unavailable during development", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.5.0");
+  expect(app.texts()).toContain("Cozydict 1.6.0");
 });
 
 test("Linux tray offers the desktop menu and keeps its setting across restart", async () => {

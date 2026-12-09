@@ -6,7 +6,67 @@ mod speech;
 
 #[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>();
+}
+
+/// The preferences shared with NSH's built-in update prompt.
+#[module]
+pub struct UpdatePreferences;
+
+#[module]
+impl UpdatePreferences {
+    /// Reads the existing prompt's choices, or its defaults on first use.
+    pub async fn load(sys: System) -> Result<String, String> {
+        let dir = sys.data_dir.ok_or("Application data directory unavailable")?;
+        blocking(move || {
+            let path = dir.join("updates").join("prompt.json");
+            match std::fs::read_to_string(path) {
+                Ok(value) => {
+                    let parsed: serde_json::Value = serde_json::from_str(&value).map_err(|e| e.to_string())?;
+                    if !parsed.is_object() { return Err("Invalid update preferences".into()); }
+                    Ok(value)
+                },
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok("{}".into()),
+                Err(e) => Err(e.to_string()),
+            }
+        }).await.map_err(|e| e.to_string())?
+    }
+
+    /// Stores the same choices the built-in prompt understands.
+    pub async fn save(value: String, sys: System) -> Result<(), String> {
+        let dir = sys.data_dir.ok_or("Application data directory unavailable")?;
+        blocking(move || {
+            let parsed: serde_json::Value = serde_json::from_str(&value).map_err(|e| e.to_string())?;
+            if !parsed.is_object() { return Err("Invalid update preferences".into()); }
+            let dir = dir.join("updates");
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            std::fs::write(dir.join("prompt.json"), value).map_err(|e| e.to_string())
+        }).await.map_err(|e| e.to_string())?
+    }
+}
+
+#[cfg(test)]
+mod update_preferences_tests {
+    use super::*;
+
+    #[test]
+    fn reads_and_writes_nsh_prompt_preferences() {
+        let dir = std::env::temp_dir().join(format!("cozydict-update-test-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("updates")).unwrap();
+        let path = dir.join("updates").join("prompt.json");
+        let original = r#"{"skipped":"1.4.0","automatic":true}"#;
+        std::fs::write(&path, original).unwrap();
+        let mut sys = System::default();
+        sys.data_dir = Some(dir.clone());
+        let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        runtime.block_on(async {
+            assert_eq!(UpdatePreferences::load(sys.clone()).await.unwrap(), original);
+            let next = r#"{"skipped":"1.4.0","automatic":false}"#;
+            UpdatePreferences::save(next.into(), sys.clone()).await.unwrap();
+            assert_eq!(UpdatePreferences::load(sys).await.unwrap(), next);
+        });
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
 
 /// Desktop integration capabilities of the current session.
