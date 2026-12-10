@@ -1,12 +1,29 @@
 use nsh_core::prelude::*;
 
+mod cli_install;
 mod dictionary;
 mod selection;
 mod speech;
 
 #[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>().module::<CommandLine>();
+}
+
+/// Installs the command bundled with this desktop app for the current user.
+#[module]
+pub struct CommandLine;
+
+#[module]
+impl CommandLine {
+    /// Installs the command and returns its path; refuses unrelated existing files.
+    pub async fn install(asset: String, sys: System) -> Result<String, String> {
+        if asset != "asset:/assets/cozydict-cli.bin" { return Err("Invalid bundled command".into()); }
+        let base = sys.asset_base.ok_or("Bundled assets are unavailable")?;
+        let source = base.file("assets/cozydict-cli.bin").ok_or("Bundled command is unavailable")?;
+        let data = sys.data_dir.ok_or("Application data directory unavailable")?;
+        blocking(move || cli_install::install(source, data)).await.map_err(|e| e.to_string())?
+    }
 }
 
 /// The preferences shared with NSH's built-in update prompt.

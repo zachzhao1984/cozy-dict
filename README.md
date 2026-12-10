@@ -80,6 +80,7 @@ Windows 会打开卸载向导；使用 ZIP 便携包时，请手动删除解压�
 - **查得清楚** — 词性、音标、中英释义和双语例句集中呈现；词形变化、词族及关联词按词库内容显示。
 - **听见区别** — 美音、英音优先使用 Microsoft Edge 在线语音；联网或在线播放不可用时回退到系统语音。在线发音会将请求的词句发送给微软；离线语音取决于设备已安装的声音。
 - **随时回看** — 历史和收藏保存在本机，方便重温。
+- **命令行查词** — 在设置中安装 `cozydict` 后，可在终端运行 `cozydict software`、`cozydict "人工智能"`，或用 `cozydict --json software` 输出 JSON。命令离线运行；macOS / Linux 安装到 `~/.local/bin/cozydict`，Windows 安装到 `%LOCALAPPDATA%\Programs\Cozydict\bin\cozydict.exe`。若终端找不到命令，请将该目录加入用户 PATH 后重新打开终端。安装不会覆盖其他同名文件；应用更新后可再次点击安装以更新命令。
 - **留在托盘** — Linux 系统托盘提供打开、设置、猫咪动画和退出菜单；需要 `gdbus` 和支持 StatusNotifier 的桌面面板，GNOME 需要 AppIndicator 扩展。
 - **划词即查** — 在 macOS 或 Windows 开启划词查词后，按住 Option / Alt 或 Control 并选中英文查看释义。macOS 需要辅助功能权限；成功查到的词会保存在本机历史中。
 - **按自己的习惯阅读** — 支持明色、暗色和跟随系统；界面语言与释义语言可分别设置。可在 macOS、Windows 和 Linux 正式安装包中开启登录时自动启动。
@@ -91,13 +92,14 @@ Windows 会打开卸载向导；使用 ZIP 便携包时，请手动删除解压�
 ```sh
 mkdir -p .nsh/rust
 [ -f .nsh/rust/Cargo.lock ] || cp ci/nsh-workspace.lock .nsh/rust/Cargo.lock
+bash scripts/build-cli.sh
 nsh check
 nsh build
 nsh test
 nsh run
 ```
 
-首次构建使用仓库锁文件，确保图标模块与 NSH 0.8.1 使用相同的 `nsh-core`。Windows 上可用 PowerShell 执行 `New-Item -ItemType Directory -Force .nsh/rust; if (!(Test-Path .nsh/rust/Cargo.lock)) { Copy-Item ci/nsh-workspace.lock .nsh/rust/Cargo.lock }`。
+首次构建使用仓库锁文件，确保图标模块与 NSH 0.8.1 使用相同的 `nsh-core`。`scripts/build-cli.sh` 构建并打包当前平台的命令行工具；修改词典或命令行代码后应重新运行。Windows 上使用 Git Bash 运行上述命令；也可先在 PowerShell 执行 `New-Item -ItemType Directory -Force .nsh/rust; if (!(Test-Path .nsh/rust/Cargo.lock)) { Copy-Item ci/nsh-workspace.lock .nsh/rust/Cargo.lock }` 恢复锁文件。
 
 在对应平台打包，例如：
 

@@ -80,6 +80,10 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           python -c 'import json,os; v=json.load(open("nsh.json", encoding="utf-8"))["version"]; assert os.environ["REF_TYPE"] != "tag" or os.environ["REF_NAME"] == "v" + v, "Tag must match nsh.json version"'
+      - name: Build offline command-line tool
+        run: |
+          bash scripts/build-cli.sh
+          python scripts/test-cli.py
       - name: Check and test
         run: |
           nsh check
@@ -105,7 +109,9 @@ jobs:
           test -s "$archive"
           mkdir -p "$RUNNER_TEMP/package-check"
           tar -xzf "$archive" -C "$RUNNER_TEMP/package-check"
-          python -c 'import struct,sys; data=open(sys.argv[1],"rb").read(20); assert data[:5] == b"\x7fELF\x02" and data[5] == 1, "Expected little-endian 64-bit ELF"; actual=struct.unpack("<H",data[18:20])[0]; expected={"x86_64":62,"aarch64":183}[sys.argv[2]]; assert actual == expected, f"Incorrect ELF architecture: {actual}, expected {expected}"' "$RUNNER_TEMP/package-check/Cozydict/Cozydict" "$ARCHIVE_ARCH"
+          for executable in "$RUNNER_TEMP/package-check/Cozydict/Cozydict" "$RUNNER_TEMP/package-check/Cozydict/nsh/assets/assets/cozydict-cli.bin"; do
+            python -c 'import struct,sys; data=open(sys.argv[1],"rb").read(20); assert data[:5] == b"\x7fELF\x02" and data[5] == 1, "Expected little-endian 64-bit ELF"; actual=struct.unpack("<H",data[18:20])[0]; expected={"x86_64":62,"aarch64":183}[sys.argv[2]]; assert actual == expected, f"Incorrect ELF architecture: {actual}, expected {expected}"' "$executable" "$ARCHIVE_ARCH"
+          done
       - name: Verify and name Windows installer
         if: matrix.target == 'windows'
         run: |
@@ -114,6 +120,8 @@ jobs:
           test -s "$installer"
           python -c 'import sys; f=open(sys.argv[1], "rb"); assert f.read(2) == b"MZ", "Installer is not a Windows executable"' "$installer"
           mv "$installer" "$RUNNER_TEMP/package/Cozydict-$version-windows-x86_64-setup.exe"
+          archive="$RUNNER_TEMP/package/Cozydict-$version-windows-x86_64.zip"
+          python -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); names=[n for n in z.namelist() if n.endswith("/nsh/assets/assets/cozydict-cli.bin")]; assert len(names)==1 and z.read(names[0])[:2]==b"MZ", "Missing Windows command-line executable"' "$archive"
       - name: Verify macOS package architecture
         if: matrix.target == 'macos'
         env:
@@ -128,6 +136,8 @@ jobs:
           actual=$(lipo -archs "$RUNNER_TEMP/package-check/Cozydict.app/Contents/MacOS/Cozydict")
           echo "Package architecture: $actual (expected $MACOS_ARCH)"
           test "$actual" = "$MACOS_ARCH"
+          cli_arch=$(lipo -archs "$RUNNER_TEMP/package-check/Cozydict.app/Contents/Resources/nsh/assets/assets/cozydict-cli.bin")
+          test "$cli_arch" = "$MACOS_ARCH"
       - uses: actions/upload-artifact@v6
         with:
           name: desktop-${{ matrix.name }}

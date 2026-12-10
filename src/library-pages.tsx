@@ -1,4 +1,5 @@
-import { Selection } from "cozydict-native";
+import { CommandLine, Selection } from "cozydict-native";
+import cliAsset from "../assets/cozydict-cli.bin?url";
 import { appInfo, createMotion, effect, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { Application, currentWindow } from "nsh/desktop";
@@ -87,6 +88,18 @@ function Settings(props: PageProps) {
   const updateConfigured = !info.development && shellInfo().version != null;
   const desktop = platform.os === "macos" || platform.os === "windows" || platform.os === "linux";
   const loginEnabled = signal(false);
+  const cliBusy = signal(false);
+  const cliPath = signal("");
+  const cliError = signal("");
+  async function installCli() {
+    if (cliBusy()) return;
+    cliBusy.set(true);
+    cliPath.set("");
+    cliError.set("");
+    try { cliPath.set(await CommandLine.install(cliAsset)); }
+    catch (error) { cliError.set(String(error)); }
+    finally { cliBusy.set(false); }
+  }
   const loginKnown = signal(false);
   const loginBusy = signal(false);
   const loginMessage = signal<"error" | "approval" | null>(null);
@@ -256,6 +269,19 @@ function Settings(props: PageProps) {
       <Note text={t("pronunciationNote")} />
     </View>
     <Rule />
+    {desktop && <>
+      <View class="gap-2">
+        <Section text={t("cliTitle")} />
+        <Note text={t("cliNote")} />
+        <Note text={t(platform.os === "windows" ? "cliLocationWindows" : "cliLocationUnix")} />
+        {info.development && <Note text={t("cliDevelopment")} />}
+        <Button testID="install-cli" variant="secondary" class="self-start" label={t(cliBusy() ? "cliInstalling" : "cliInstall")}
+          disabled={info.development || cliBusy()} onPress={() => void installCli()} />
+        {Boolean(cliPath()) && <><Note text={`${t("cliInstalled")} ${cliPath()}`} /><Note text={t("cliPathNote")} /></>}
+        {Boolean(cliError()) && <Note warning text={`${t("cliError")} ${cliError()}`} />}
+      </View>
+      <Rule />
+    </>}
     <View class="gap-2">
       <Section text={t("dictionaryData")} />
       <Note text="open-learner-dict v1.1.0 · greypapl · CC BY-SA 4.0" />

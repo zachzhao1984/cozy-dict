@@ -827,12 +827,43 @@ test("startup and manual update checks share the in-app updater", async () => {
   expect(checks).toBe(2);
 });
 
+test("command-line installation reports success and errors", async () => {
+  let fail = false;
+  const assets: string[] = [];
+  const app = await open("./App.tsx", { ...desktop, modules: {
+    "nsh": { "appInfo": { id: "io.github.zachzhao1984.cozydict", name: "Cozydict", version: "1.6.1", build: 14, development: false } },
+    "cozydict-native": { ...desktop.modules["cozydict-native"], "CommandLine.install": (asset: string) => {
+      assets.push(asset);
+      if (fail) throw new Error("existing command");
+      return "/home/user/.local/bin/cozydict";
+    } },
+  } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.press("id:install-cli");
+  await app.waitFor("text:已安装： /home/user/.local/bin/cozydict");
+  expect(assets).toEqual(["asset:/assets/cozydict-cli.bin"]);
+  expect(app.texts()).toContain("如无法直接运行，请将命令所在目录加入 PATH 并重新打开终端。运行 cozydict --help 查看用法。");
+  fail = true;
+  await app.press("id:install-cli");
+  await app.waitFor("text:安装失败： Error: existing command");
+  expect(app.shows("text:已安装： /home/user/.local/bin/cozydict")).toBe(false);
+});
+
+test("command-line install shows the Windows location and stays disabled in development", async () => {
+  const app = await open("./App.tsx", { ...desktop, platform: "windows" });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  expect(app.texts()).toContain("安装到 %LOCALAPPDATA%\\Programs\\Cozydict\\bin\\cozydict.exe。");
+  expect(app.enabled("id:install-cli")).toBe(false);
+});
+
 test("explains why updates are unavailable during development", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.6.1");
+  expect(app.texts()).toContain("Cozydict 1.7.0");
 });
 
 test("Linux tray offers the desktop menu and keeps its setting across restart", async () => {
