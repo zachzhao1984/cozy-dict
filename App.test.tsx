@@ -863,7 +863,7 @@ test("explains why updates are unavailable during development", async () => {
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
-  expect(app.texts()).toContain("Cozydict 1.8.1");
+  expect(app.texts()).toContain("Cozydict 1.8.2");
 });
 
 test("Linux tray offers the desktop menu and keeps its setting across restart", async () => {
