@@ -2,8 +2,8 @@
   "name": "Cozydict",
   "icon": "assets/app-icon.png",
   "id": "io.github.zachzhao1984.cozydict",
-  "version": "1.8.0",
-  "build": 16,
+  "version": "1.8.1",
+  "build": 17,
   "updater": {
     "github": "zachzhao1984/cozy-dict"
   },

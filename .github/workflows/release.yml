@@ -65,7 +65,7 @@ jobs:
           gh release download "$NSH_VERSION" --repo longbridge/nsh --pattern "$NSH_ASSET" --pattern "$NSH_ASSET.sha256"
           if command -v sha256sum >/dev/null; then sha256sum -c "$NSH_ASSET.sha256"; else shasum -a 256 -c "$NSH_ASSET.sha256"; fi
           case "$NSH_ASSET" in
-            *.zip) unzip -q "$NSH_ASSET" -d "$RUNNER_TEMP/nsh-install" ;;
+            *.zip) python -m zipfile -e "$NSH_ASSET" "$RUNNER_TEMP/nsh-install" ;;
             *) tar -xzf "$NSH_ASSET" -C "$RUNNER_TEMP/nsh-install" ;;
           esac
           echo "$RUNNER_TEMP/nsh-install/nsh/bin" >> "$GITHUB_PATH"
