@@ -3,12 +3,13 @@ import cliAsset from "../assets/cozydict-cli.bin?url";
 import { appInfo, createMotion, effect, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { Application, currentWindow } from "nsh/desktop";
+import { Fonts } from "nsh-fonts";
 import { sentence } from "./copy";
 import { shellInfo } from "nsh/updater";
 import type { Updater } from "./updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
-import { Button, Icon, IconChoice, LibraryRow, Note, Rule, Section, Segment, Segmented, Switch } from "./ui";
+import { Button, FontPicker, Icon, IconChoice, LibraryRow, Note, Rule, Section, Segment, Segmented, Switch } from "./ui";
 
 type PageProps = { state: DictionaryState; label: Label; updater: Updater };
 
@@ -59,7 +60,10 @@ function Library(props: PageProps & { history?: boolean }) {
   </View>;
 }
 
-function FontSetting(props: { title: string; value: () => string; ready: () => boolean; save: (value: string) => void; placeholder: string; apply: string; id: string }) {
+function FontSetting(props: {
+  title: string; value: () => string; ready: () => boolean; save: (value: string) => void;
+  placeholder: string; apply: string; clear: string; noMatch: string; families: string[]; id: string;
+}) {
   const draft = signal("");
   let initialized = false;
   effect(() => {
@@ -71,20 +75,25 @@ function FontSetting(props: { title: string; value: () => string; ready: () => b
   const save = () => { draft.set(draft().trim()); props.save(draft()); };
   return <View class="gap-2">
     <Section text={props.title} />
-    <View class="flex-row flex-wrap items-center gap-2">
-      <Input testID={props.id} accessibilityLabel={props.title} value={draft()} placeholder={props.placeholder}
-        class="min-h-10 min-w-44 flex-1 rounded-(--radius-field) border px-3 text-base"
-        style={{ color: token("foreground"), backgroundColor: token("card"), borderColor: token("border") }}
-        focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0 }}
-        maxLength={128} submitBehavior="submit" onChange={({ value }) => draft.set(value)} onSubmit={save} />
-      <Button testID={`${props.id}-apply`} variant="secondary" label={props.apply} onPress={save} />
-    </View>
+    {props.families.length > 0
+      ? <FontPicker label={props.title} value={props.value()} families={props.families}
+          placeholder={props.placeholder} clearLabel={props.clear} emptyLabel={props.noMatch}
+          testID={props.id} onSave={props.save} />
+      : <View class="flex-row flex-wrap items-center gap-2">
+        <Input testID={props.id} accessibilityLabel={props.title} value={draft()} placeholder={props.placeholder}
+          class="min-h-10 min-w-44 flex-1 rounded-(--radius-field) border px-3 text-base"
+          style={{ color: token("foreground"), backgroundColor: token("card"), borderColor: token("border") }}
+          focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0 }}
+          maxLength={128} submitBehavior="submit" onChange={({ value }) => draft.set(value)} onSubmit={save} />
+        <Button testID={`${props.id}-apply`} variant="secondary" label={props.apply} onPress={save} />
+      </View>}
   </View>;
 }
 
 function Settings(props: PageProps) {
   const { state, label: t } = props;
   const info = appInfo();
+  const families = Fonts.available() ? Fonts.families() : [];
   const updateConfigured = !info.development && shellInfo().version != null;
   const desktop = platform.os === "macos" || platform.os === "windows" || platform.os === "linux";
   const loginEnabled = signal(false);
@@ -235,9 +244,11 @@ function Settings(props: PageProps) {
     <View class="gap-4">
       <Note text={t("fontNote")} />
       <FontSetting title={t("interfaceFont")} value={() => state.data().interfaceFont} ready={state.preferencesReady}
-        save={state.setInterfaceFont} placeholder={t("fontPlaceholder")} apply={t("fontApply")} id="interface-font" />
+        save={state.setInterfaceFont} placeholder={t("fontPlaceholder")} apply={t("fontApply")}
+        clear={t("fontClear")} noMatch={t("fontNoMatch")} families={families} id="interface-font" />
       <FontSetting title={t("readingFont")} value={() => state.data().readingFont} ready={state.preferencesReady}
-        save={state.setReadingFont} placeholder={t("fontPlaceholder")} apply={t("fontApply")} id="reading-font" />
+        save={state.setReadingFont} placeholder={t("fontPlaceholder")} apply={t("fontApply")}
+        clear={t("fontClear")} noMatch={t("fontNoMatch")} families={families} id="reading-font" />
     </View>
     <Rule />
     <View class="gap-3">

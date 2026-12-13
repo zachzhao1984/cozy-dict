@@ -1,7 +1,7 @@
-import { createMotion, Image, reduceMotion, Text, token, View } from "nsh";
-import { Button as BaseButton, Switch as BaseSwitch, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
+import { computed, createMotion, Image, reduceMotion, Text, token, View } from "nsh";
+import { Button as BaseButton, Combobox, Switch as BaseSwitch, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
 import type { SidebarIcon } from "./sidebar-icons";
 import { sidebarIcons } from "./sidebar-icons";
@@ -31,7 +31,8 @@ const glyphs = {
   back: ArrowLeft,
   arrow: ArrowRight,
   close: X,
-  check: Check
+  check: Check,
+  chevron: ChevronDown
 } as const;
 
 type IconName = keyof typeof glyphs;
@@ -307,6 +308,55 @@ export function LibraryRow(props: { word: string; detail?: string; number: numbe
     </View>
     <Icon name="arrow" color="muted-foreground" size={16} />
   </BaseButton>;
+}
+
+/**
+ * A searchable picker over the installed font families: typing filters the list, each row is drawn in its
+ * own family, and clearing the choice (or choosing nothing) means the system font. A saved family that is no
+ * longer installed stays in the list so the current choice still shows. Choosing saves at once.
+ */
+export function FontPicker(props: {
+  label: string;
+  value: string;
+  families: string[];
+  placeholder: string;
+  clearLabel: string;
+  emptyLabel: string;
+  testID: string;
+  onSave: (value: string) => void;
+}) {
+  const items = computed(() => {
+    const current = props.value;
+    const families = current && !props.families.includes(current)
+      ? [current, ...props.families]
+      : props.families;
+    return families.map((family) => ({ value: family, title: family }));
+  });
+  return <Combobox
+    testID={props.testID}
+    inputTestID={props.testID}
+    accessibilityLabel={props.label}
+    items={items()}
+    value={props.value ? [props.value] : []}
+    placeholder={props.placeholder}
+    cleanable
+    clearButtonAccessibilityLabel={props.clearLabel}
+    clearButton={<View testID={`${props.testID}-clear`}><Icon name="close" color="muted-foreground" size={15} /></View>}
+    triggerButton={<View class="px-1"><Icon name="chevron" color="muted-foreground" size={16} /></View>}
+    offset={4}
+    onChange={({ value }) => props.onSave(value[0] ?? "")}
+    class="min-h-10 min-w-44 flex-1 flex-row items-center gap-1 rounded-(--radius-field) border px-3"
+    style={{ backgroundColor: color("card"), borderColor: color("border") }}
+    inputClass="min-w-0 flex-1 text-base"
+    inputStyle={{ color: color("foreground"), placeholderColor: color("muted-foreground") }}
+    popupClass="rounded-lg border border-border bg-card p-1 shadow-md"
+    itemClass="group rounded-md px-2 py-1.5 focus:bg-accent"
+    renderItem={(item) => <View class="flex-row items-center gap-2">
+      <Text class="min-w-0 flex-1 text-sm" style={{ color: color("foreground"), fontFamily: item.value }}>{item.title}</Text>
+      <View class="opacity-0 group-selected:opacity-100"><Icon name="check" color="primary" size={15} /></View>
+    </View>}
+    empty={<Text class="px-2 py-1.5 text-sm" style={{ color: color("muted-foreground") }}>{props.emptyLabel}</Text>}
+  />;
 }
 
 /** A pressable row: a word in a list or in a related block, washed on hover. */

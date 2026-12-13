@@ -42,6 +42,7 @@
       "path": "ext/cozydict-native"
     },
     "nsh-icon": "0.2.4",
-    "nsh-icon-lucide": "0.2.4"
+    "nsh-icon-lucide": "0.2.4",
+    "nsh-fonts": "0.3.0"
   }
 }

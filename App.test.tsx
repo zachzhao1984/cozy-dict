@@ -335,28 +335,34 @@ test("font preferences apply independently and survive restart", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
-  await app.type("id:interface-font", "Arial");
-  await app.press("id:interface-font-apply");
-  await app.type("id:reading-font", "Georgia");
-  await app.press("id:reading-font-apply");
-  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").readingFont === "Georgia");
+  // Typing filters the installed families the picker lists; Return chooses the highlighted match.
+  // The chosen family differs by platform, so read it back instead of naming one.
+  await app.type("id:interface-font", "a");
+  await app.keyboard.press("return");
+  const interfaceFont = app.value("id:interface-font") ?? "";
+  expect(interfaceFont).not.toBe("");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").interfaceFont === interfaceFont);
+  await app.type("id:reading-font", "e");
+  await app.keyboard.press("return");
+  const readingFont = app.value("id:reading-font") ?? "";
+  expect(readingFont).not.toBe("");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").readingFont === readingFont);
   await app.press("id:nav-search");
   await app.waitFor("text:written information kept about something");
-  expect(app.spanStyle("text:record >> nth=0").fontFamily).toBe("Arial");
-  expect(app.spanStyle("text:written information kept about something").fontFamily).toBe("Georgia");
-  expect(app.spanStyle("text:医院为每位病人都保存记录。").fontFamily).toBe("Georgia");
+  expect(app.spanStyle("text:record >> nth=0").fontFamily).toBe(interfaceFont);
+  expect(app.spanStyle("text:written information kept about something").fontFamily).toBe(readingFont);
+  expect(app.spanStyle("text:医院为每位病人都保存记录。").fontFamily).toBe(readingFont);
   const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": app.storage()["lexicon.user.v2"] } });
   await reopened.waitFor("text:written information kept about something");
-  expect(reopened.spanStyle("text:record >> nth=0").fontFamily).toBe("Arial");
-  expect(reopened.spanStyle("text:written information kept about something").fontFamily).toBe("Georgia");
+  expect(reopened.spanStyle("text:record >> nth=0").fontFamily).toBe(interfaceFont);
+  expect(reopened.spanStyle("text:written information kept about something").fontFamily).toBe(readingFont);
   await reopened.press("id:nav-settings");
-  await reopened.clear("id:reading-font");
-  await reopened.press("id:reading-font-apply");
+  await reopened.press("id:reading-font-clear");
   await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").readingFont === "");
   await reopened.press("id:nav-search");
   await reopened.waitFor("text:written information kept about something");
   expect(reopened.spanStyle("text:written information kept about something").fontFamily).toBe("system-ui");
-  expect(reopened.spanStyle("text:record >> nth=0").fontFamily).toBe("Arial");
+  expect(reopened.spanStyle("text:record >> nth=0").fontFamily).toBe(interfaceFont);
 });
 
 test("shows the entry's level and localized exam tags", async () => {

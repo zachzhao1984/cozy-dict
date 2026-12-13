@@ -8,6 +8,14 @@
       "module": "cozydict-native"
     },
     {
+      "name": "nsh-fonts",
+      "version": "0.3.0",
+      "source": "crates.io",
+      "checksum": "sha256-aa596bb52ca98e55d104b6691f071078f30cfb3bc6f33f96f8952b2f0935f1e6",
+      "dir": "nsh-fonts/0.3.0",
+      "module": "nsh-fonts"
+    },
+    {
       "name": "nsh-icon",
       "version": "0.2.4",
       "source": "crates.io",

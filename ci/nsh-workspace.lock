@@ -2967,39 +2967,42 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-android"
+name = "nsh-app-cozydict-native-9d0c08db-android"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-platform-android",
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-describe"
+name = "nsh-app-cozydict-native-9d0c08db-describe"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
- "nsh-app-cozydict-native-d22bacf8-hack",
+ "nsh-app-cozydict-native-9d0c08db-hack",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-hack"
+name = "nsh-app-cozydict-native-9d0c08db-hack"
 version = "0.0.0"
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-ios-app"
+name = "nsh-app-cozydict-native-9d0c08db-ios-app"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-ios-app",
@@ -3007,13 +3010,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-ios-host"
+name = "nsh-app-cozydict-native-9d0c08db-ios-host"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
- "nsh-app-cozydict-native-d22bacf8-hack",
+ "nsh-app-cozydict-native-9d0c08db-hack",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-ios-host",
@@ -3021,12 +3025,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-linux-app"
+name = "nsh-app-cozydict-native-9d0c08db-linux-app"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-linux-app",
@@ -3034,13 +3039,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-linux-host"
+name = "nsh-app-cozydict-native-9d0c08db-linux-host"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
- "nsh-app-cozydict-native-d22bacf8-hack",
+ "nsh-app-cozydict-native-9d0c08db-hack",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-linux-host",
@@ -3048,12 +3054,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-macos-app"
+name = "nsh-app-cozydict-native-9d0c08db-macos-app"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-macos-app",
@@ -3061,13 +3068,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-macos-host"
+name = "nsh-app-cozydict-native-9d0c08db-macos-host"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
- "nsh-app-cozydict-native-d22bacf8-hack",
+ "nsh-app-cozydict-native-9d0c08db-hack",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-macos-host",
@@ -3075,37 +3083,40 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-test"
+name = "nsh-app-cozydict-native-9d0c08db-test"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
- "nsh-app-cozydict-native-d22bacf8-hack",
+ "nsh-app-cozydict-native-9d0c08db-hack",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-testing",
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-web"
+name = "nsh-app-cozydict-native-9d0c08db-web"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-platform-web",
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-windows-app"
+name = "nsh-app-cozydict-native-9d0c08db-windows-app"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-platform-windows",
@@ -3113,13 +3124,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "nsh-app-cozydict-native-d22bacf8-windows-host"
+name = "nsh-app-cozydict-native-9d0c08db-windows-host"
 version = "0.0.0"
 dependencies = [
  "cozydict-native",
- "nsh-app-cozydict-native-d22bacf8-hack",
+ "nsh-app-cozydict-native-9d0c08db-hack",
  "nsh-base",
  "nsh-core",
+ "nsh-fonts",
  "nsh-icon",
  "nsh-icon-lucide",
  "nsh-platform-windows",
@@ -3245,6 +3257,19 @@ dependencies = [
  "wgpu",
  "windows",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "nsh-fonts"
+version = "0.3.0"
+dependencies = [
+ "libc",
+ "nsh-core",
+ "objc2-core-foundation",
+ "objc2-core-text",
+ "ohos-drawing-sys",
+ "windows",
+ "yeslogic-fontconfig-sys",
 ]
 
 [[package]]
@@ -3843,6 +3868,21 @@ dependencies = [
  "objc2-foundation",
  "objc2-quartz-core",
 ]
+
+[[package]]
+name = "ohos-drawing-sys"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ebd3a8bc08d3a28d158687990c73b760a39c31b0b7e5b4f8ee649f53872998f1"
+dependencies = [
+ "ohos-sys-opaque-types",
+]
+
+[[package]]
+name = "ohos-sys-opaque-types"
+version = "0.1.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f9bcb2b286419c28f51401c39807cd035999472e8fd07b23878209eebd990851"
 
 [[package]]
 name = "once_cell"
@@ -7133,6 +7173,17 @@ name = "xmlwriter"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
+
+[[package]]
+name = "yeslogic-fontconfig-sys"
+version = "6.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b2232035104db97d8ded0e24a20d6ba61a0f904e5830d437f411d9a499336224"
+dependencies = [
+ "dlib",
+ "once_cell",
+ "pkg-config",
+]
 
 [[package]]
 name = "yoke"
