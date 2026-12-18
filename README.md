@@ -87,7 +87,7 @@ Windows 会打开卸载向导；使用 ZIP 便携包时，请手动删除解压�
 
 ## 从源码运行
 
-需要 [NSH 0.9.0](https://nsh.dev/)、Rust 和目标桌面平台的构建工具链：
+需要 [NSH 0.10.1](https://nsh.dev/)、Rust 和目标桌面平台的构建工具链：
 
 ```sh
 mkdir -p .nsh/rust .nsh/rust-describe
@@ -101,7 +101,7 @@ nsh test
 nsh run
 ```
 
-构建前同步仓库锁文件（包括从 0.8 升级时），确保图标模块与 NSH 0.9.0 使用相同的 `nsh-core`。发布流程通过官方 `native-shell/setup-nsh` 固定安装 NSH 0.9.0（`nsh-fonts` 尚无适配 NSH 0.10 的版本，升级前需先确认其兼容性），并在安装版本与项目依赖不一致时停止，避免混用版本。`scripts/build-cli.sh` 构建并打包当前平台的命令行工具；修改词典或命令行代码后应重新运行。Windows 上使用 Git Bash 运行上述命令。
+构建前同步仓库锁文件（包括从 0.8 升级时），确保图标与字体模块与 NSH 0.10.1 使用相同的 `nsh-core`。发布流程通过官方 `native-shell/setup-nsh` 固定安装 NSH 0.10.1，并在安装版本与项目依赖不一致时停止，避免混用版本。`scripts/build-cli.sh` 构建并打包当前平台的命令行工具；修改词典或命令行代码后应重新运行。Windows 上使用 Git Bash 运行上述命令。
 
 在对应平台打包，例如：
 

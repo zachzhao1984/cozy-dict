@@ -9,10 +9,10 @@
     },
     {
       "name": "nsh-fonts",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "crates.io",
-      "checksum": "sha256-aa596bb52ca98e55d104b6691f071078f30cfb3bc6f33f96f8952b2f0935f1e6",
-      "dir": "nsh-fonts/0.3.0",
+      "checksum": "sha256-df4ca12e0a901763f8043b360422cbb6bde0d6f90f5d5328e2960365b179a5ec",
+      "dir": "nsh-fonts/0.4.0",
       "module": "nsh-fonts"
     },
     {
