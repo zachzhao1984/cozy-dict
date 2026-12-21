@@ -1,5 +1,5 @@
 import { Selection } from "cozydict-native";
-import { computed, effect, Scroll, signal, Text, token, View } from "nsh";
+import { computed, effect, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { displays, Window } from "nsh/desktop";
 import { lookup, translate, type Entry } from "./dictionary";
 import type { DictionaryState } from "./state";
@@ -148,9 +148,11 @@ export function startSelectionLookup(state: DictionaryState) {
     if (!active) {
       ++revision;
       previous = "";
-      word.set("");
-      result.set(null);
-      state.selectionTrusted.set(false);
+      untracked(() => {
+        word.set("");
+        result.set(null);
+        state.selectionTrusted.set(false);
+      });
       closePopup();
       return;
     }

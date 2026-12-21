@@ -1,6 +1,6 @@
 import { CommandLine, Selection } from "cozydict-native";
 import cliAsset from "../assets/cozydict-cli.bin?url";
-import { appInfo, createMotion, effect, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
+import { appInfo, createMotion, effect, linkedSignal, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { Application, currentWindow } from "nsh/desktop";
 import { Fonts } from "nsh-fonts";
@@ -64,14 +64,7 @@ function FontSetting(props: {
   title: string; value: () => string; ready: () => boolean; save: (value: string) => void;
   placeholder: string; apply: string; clear: string; noMatch: string; families: string[]; id: string;
 }) {
-  const draft = signal("");
-  let initialized = false;
-  effect(() => {
-    if (!initialized && props.ready()) {
-      initialized = true;
-      draft.set(props.value());
-    }
-  });
+  const draft = linkedSignal(() => props.ready() ? props.value() : "");
   const save = () => { draft.set(draft().trim()); props.save(draft()); };
   return <View class="gap-2">
     <Section text={props.title} />
