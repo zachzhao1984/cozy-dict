@@ -154,24 +154,27 @@ function Settings(props: PageProps) {
   });
   return <PageBody>
     <PageTitle text={t("settingsTitle")} />
-    {(platform.os === "macos" || platform.os === "windows") && <>
+    {(platform.os === "macos" || platform.os === "windows" || platform.os === "linux") && <>
       <View class="gap-3">
         <Section text={t("selectionLookup")} />
-        <Note text={t(platform.os === "windows" ? "selectionNoteWindows" : "selectionNote")} />
+        <Note text={t(platform.os === "windows" ? "selectionNoteWindows" : platform.os === "linux" ? "selectionNoteLinux" : "selectionNote")} />
         <Segmented>
           <Segment testID="selection-on" label={t("selectionEnable")} selected={state.data().selectionLookup}
             onPress={() => { Selection.requestPermission(); state.setSelectionLookup(true); }} />
           <Segment testID="selection-off" label={t("selectionDisable")} selected={!state.data().selectionLookup}
             onPress={() => state.setSelectionLookup(false)} />
         </Segmented>
-        <Text class="text-sm" style={{ color: token("muted-foreground") }}>{t("selectionModifier")}</Text>
-        <Segmented>
-          <Segment testID="selection-modifier-alt" label={platform.os === "macos" ? "Option" : "Alt"} selected={state.data().selectionModifier === "alt"}
-            onPress={() => state.setSelectionModifier("alt")} />
-          <Segment testID="selection-modifier-control" label="Control" selected={state.data().selectionModifier === "control"}
-            onPress={() => state.setSelectionModifier("control")} />
-        </Segmented>
+        {platform.os !== "linux" && <>
+          <Text class="text-sm" style={{ color: token("muted-foreground") }}>{t("selectionModifier")}</Text>
+          <Segmented>
+            <Segment testID="selection-modifier-alt" label={platform.os === "macos" ? "Option" : "Alt"} selected={state.data().selectionModifier === "alt"}
+              onPress={() => state.setSelectionModifier("alt")} />
+            <Segment testID="selection-modifier-control" label="Control" selected={state.data().selectionModifier === "control"}
+              onPress={() => state.setSelectionModifier("control")} />
+          </Segmented>
+        </>}
         {platform.os === "macos" && state.data().selectionLookup && !state.selectionTrusted() && <Note warning text={t("selectionPermission")} />}
+        {platform.os === "linux" && state.data().selectionLookup && !state.selectionTrusted() && <Note warning text={t("selectionPermissionLinux")} />}
       </View>
       <Rule />
     </>}

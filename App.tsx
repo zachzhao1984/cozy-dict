@@ -296,7 +296,7 @@ function App() {
       }
     });
   }
-  if (platform.os === "macos" || platform.os === "windows") startSelectionLookup(state);
+  if (platform.os === "macos" || platform.os === "windows" || platform.os === "linux") startSelectionLookup(state);
   if (platform.os === "macos" || platform.os === "windows" || platform.os === "linux") {
     const window = currentWindow();
     const available = signal(platform.os !== "linux");
@@ -338,7 +338,7 @@ function App() {
         menu: [
           { label: state.label("trayOpen"), onSelect: show },
           { label: state.label("navSettings"), onSelect: () => { state.navigate("settings"); show(); } },
-          platform.os !== "linux" && { label: state.label("selectionLookup"), checked: state.data().selectionLookup,
+          { label: state.label("selectionLookup"), checked: state.data().selectionLookup,
             onSelect: () => {
               const enabled = !state.data().selectionLookup;
               if (enabled) Selection.requestPermission();

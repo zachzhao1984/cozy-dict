@@ -801,6 +801,44 @@ test("Windows selection lookup opens a panel and stops when disabled", async () 
   expect(reads).toBe(count);
 });
 
+test("Linux selection lookup reads the Wayland selection, places the panel, and closes when cleared", async () => {
+  let reads = 0;
+  let primes = 0;
+  let selected = "global";
+  const placed: number[][] = [];
+  const app = await open("./App.tsx", { ...desktop, platform: "linux", modules: { ...desktop.modules, "cozydict-native": {
+    ...desktop.modules["cozydict-native"],
+    "Selection.requestPermission": () => true,
+    "Selection.prime": () => { primes++; },
+    "Selection.trusted": () => true,
+    "Selection.read": () => { reads++; return selected ? JSON.stringify({ text: selected, pid: 42, x: 120, y: 80, width: 0, height: 0 }) : null; },
+    "Selection.watchOutsidePress": () => {},
+    "Selection.placePanel": (x: number, y: number, width: number, height: number) => { placed.push([x, y, width, height]); },
+    "Selection.stopOutsidePress": () => {},
+  } } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.waitFor("text:在任意应用中选中英文并松开鼠标，即可通过 Wayland 主选区查词。面板在鼠标附近显示；成功查词会保存在本机历史中。");
+  expect(app.shows("id:selection-modifier-alt")).toBe(false);
+  expect(reads).toBe(0);
+  await app.press("id:selection-on");
+  await app.waitUntil(() => primes > 0 && reads > 0 && app.windowIds().includes("selection-lookup"));
+  await app.waitFor("text:affecting the whole world");
+  expect(app.window("selection-lookup").state()!.bounds.origin).toEqual({ x: 120, y: 88 });
+  const placedLast = placed.at(-1)!;
+  expect(placedLast.slice(0, 3)).toEqual([120, 88, 360]);
+  expect(placedLast[3]).toBeGreaterThan(100);
+  expect(placedLast[3]).toBeLessThanOrEqual(240);
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.[0] === "global");
+  selected = "";
+  await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
+  selected = "software";
+  await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
+  await app.waitFor("text:programs used by a computer");
+  await app.press("id:selection-off");
+  await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
+});
+
 test("gives headword descenders room", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
@@ -882,15 +920,15 @@ test("Linux tray offers the desktop menu and keeps its setting across restart", 
   await app.waitFor("text:record");
   await app.waitUntil(() => updates.some((value) => value !== null));
   const menu = updates.filter((value) => value !== null).at(-1)!.menu.filter((item) => item !== false);
-  expect(menu.map((item) => item.label)).toEqual(["打开 Cozydict", "设置", "猫咪动画", "退出"]);
-  expect(menu[2].checked).toBe(true);
+  expect(menu.map((item) => item.label)).toEqual(["打开 Cozydict", "设置", "划词查词", "猫咪动画", "退出"]);
+  expect(menu[3].checked).toBe(true);
   await app.press("id:nav-settings");
   await app.waitFor("text:需要系统托盘和 gdbus；GNOME 还需要 AppIndicator 扩展。没有托盘时，关闭窗口会退出应用。");
   await app.press("id:mascot-animation");
-  await app.waitUntil(() => updates.at(-1)?.menu.filter((item) => item !== false)[2]?.checked === false);
+  await app.waitUntil(() => updates.at(-1)?.menu.filter((item) => item !== false)[3]?.checked === false);
   await app.press("id:interface-en");
   await app.waitUntil(() => updates.at(-1)?.menu.filter((item) => item !== false)[0]?.label === "Open Cozydict");
-  expect(updates.at(-1)!.menu.filter((item) => item !== false).map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Cat animation", "Quit"]);
+  expect(updates.at(-1)!.menu.filter((item) => item !== false).map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Look up selected text", "Cat animation", "Quit"]);
   await app.window("main").pressClose();
   expect(app.quit()).toBe(false);
   expect(app.window("main").state()!.visible).toBe(false);

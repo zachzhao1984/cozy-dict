@@ -2,6 +2,9 @@
 #[cfg(target_os = "windows")]
 #[path = "selection_windows.rs"]
 pub(crate) mod windows;
+#[cfg(target_os = "linux")]
+#[path = "selection_linux.rs"]
+pub(crate) mod linux;
 
 fn eligible_text(text: &str) -> bool {
     !text.is_empty()
@@ -240,7 +243,9 @@ pub fn trusted() -> bool {
     { macos::trusted() }
     #[cfg(target_os = "windows")]
     { true }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(target_os = "linux")]
+    { linux::trusted() }
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     { false }
 }
 pub fn request() -> bool {
@@ -248,7 +253,9 @@ pub fn request() -> bool {
     { macos::request() }
     #[cfg(target_os = "windows")]
     { true }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(target_os = "linux")]
+    { linux::request() }
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     { false }
 }
 pub fn read(modifier: &str) -> Option<String> {
@@ -256,6 +263,20 @@ pub fn read(modifier: &str) -> Option<String> {
     { macos::read(modifier) }
     #[cfg(target_os = "windows")]
     { windows::read(modifier) }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(target_os = "linux")]
+    { linux::read(modifier) }
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     { let _ = modifier; None }
+}
+
+pub fn place_panel(x: f64, y: f64, width: f64, height: f64) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    { linux::place_panel(x, y, width, height) }
+    #[cfg(not(target_os = "linux"))]
+    { let _ = (x, y, width, height); Ok(()) }
+}
+
+pub fn prime() {
+    #[cfg(target_os = "linux")]
+    { linux::prime() }
 }

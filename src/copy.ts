@@ -96,6 +96,8 @@ export const copy = {
   selectionLookup: { en: "Look up selected text", zh: "划词查词", hant: "劃詞查詞" },
   selectionNote: { en: "Hold the chosen key while selecting English text in another app. Requires Accessibility access; successful lookups are saved in local history.", zh: "在其他应用中按住所选按键并划选英文。需要辅助功能权限；成功查词会保存在本机历史中。", hant: "在其他應用程式中按住所選按鍵並選取英文。需要輔助使用權限；成功查詞會儲存在本機歷史中。" },
   selectionNoteWindows: { en: "Hold the chosen key while selecting English text in a supported app. Successful lookups are saved in local history.", zh: "在支持选区的其他应用中按住所选按键并划选英文；成功查词会保存在本机历史中。", hant: "在支援選取文字的其他應用程式中按住所選按鍵並選取英文；成功查詞會儲存在本機歷史中。" },
+  selectionNoteLinux: { en: "Select English text in another app and release the mouse to look it up through the Wayland primary selection. The panel opens by the pointer; successful lookups are saved in local history.", zh: "在任意应用中选中英文并松开鼠标，即可通过 Wayland 主选区查词。面板在鼠标附近显示；成功查词会保存在本机历史中。", hant: "在任意應用程式中選取英文並放開滑鼠，即可透過 Wayland 主選區查詞。面板在滑鼠附近顯示；成功查詞會儲存在本機歷史中。" },
+  selectionPermissionLinux: { en: "Wayland selection lookup needs a Wayland session and wl-clipboard (wl-paste).", zh: "Wayland 划词需要在 Wayland 会话中运行，并安装 wl-clipboard（wl-paste）。", hant: "Wayland 劃詞需要在 Wayland 工作階段中執行，並安裝 wl-clipboard（wl-paste）。" },
   selectionModifier: { en: "Required key", zh: "触发按键", hant: "觸發按鍵" },
   selectionPermission: { en: "Allow Cozydict in System Settings → Privacy & Security → Accessibility.", zh: "请在系统设置 → 隐私与安全性 → 辅助功能中允许 Cozydict。", hant: "請在系統設定 → 隱私權與安全性 → 輔助使用中允許 Cozydict。" },
   selectionEnable: { en: "On", zh: "开启", hant: "開啟" },

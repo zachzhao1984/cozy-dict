@@ -143,7 +143,7 @@ pub struct Selection;
 
 #[module]
 impl Selection {
-    /// Returns whether macOS has granted accessibility access.
+    /// Returns whether the desktop can report selected text to Cozydict.
     pub fn trusted() -> bool { selection::trusted() }
 
     /// Asks macOS to show its accessibility permission prompt.
@@ -156,6 +156,9 @@ impl Selection {
 
     /// Watches for a pointer press outside the panel's screen bounds.
     pub async fn watch_outside_press(x: f64, y: f64, width: f64, height: f64) -> Result<(), String> {
+        #[cfg(target_os = "linux")]
+        run_on_main_thread(|| unsafe { selection::linux::install_transparent_css() })
+            .await.map_err(|error| error.to_string())?;
         #[cfg(target_os = "macos")]
         if !run_on_main_thread(move || unsafe { cozy_selection_watch(x, y, width, height) })
             .await.map_err(|error| error.to_string())? {
@@ -163,7 +166,9 @@ impl Selection {
         }
         #[cfg(target_os = "windows")]
         selection::windows::watch(x, y, width, height)?;
-        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        #[cfg(target_os = "linux")]
+        selection::linux::watch(x, y, width, height)?;
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
         let _ = (x, y, width, height);
         Ok(())
     }
@@ -175,7 +180,9 @@ impl Selection {
             .await.map_err(|error| error.to_string()); }
         #[cfg(target_os = "windows")]
         { return Ok(selection::windows::take_outside_press()); }
-        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        #[cfg(target_os = "linux")]
+        { return Ok(selection::linux::take_outside_press()); }
+        #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
         Ok(false)
     }
 
@@ -186,7 +193,20 @@ impl Selection {
             .await.map_err(|error| error.to_string())?;
         #[cfg(target_os = "windows")]
         selection::windows::stop_watch();
+        #[cfg(target_os = "linux")]
+        selection::linux::stop_watch();
         Ok(())
+    }
+
+    /// Places the selection panel at `(x, y)` where the Linux desktop allows it.
+    pub async fn place_panel(x: f64, y: f64, width: f64, height: f64) -> Result<(), String> {
+        blocking(move || selection::place_panel(x, y, width, height))
+            .await.map_err(|error| error.to_string())?
+    }
+
+    /// Records the current primary selection so enabling lookup on Linux does not open a stale panel.
+    pub async fn prime() -> Result<(), String> {
+        blocking(selection::prime).await.map_err(|error| error.to_string())
     }
 }
 
