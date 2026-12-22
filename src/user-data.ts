@@ -6,8 +6,8 @@ import { isSidebarIcon, type SidebarIcon } from "./sidebar-icons";
 const storageKey = "lexicon.user.v2";
 const legacyStorageKey = "lexicon.user.v1";
 
-/** The appearance the app shows: the system's, or one the reader fixed. */
-export type Appearance = "light" | "dark" | "system";
+/** The appearance the app shows: the system's, one the reader fixed, or Omarchy's live theme. */
+export type Appearance = "light" | "dark" | "system" | "omarchy";
 export type SelectionModifier = "alt" | "control";
 
 export interface SavedEntry {
@@ -49,7 +49,7 @@ export const defaults: UserData = {
 };
 
 const interfaceLanguages: InterfaceLanguage[] = ["en", "zh", "hant"];
-const appearances: Appearance[] = ["light", "dark", "system"];
+const appearances: Appearance[] = ["light", "dark", "system", "omarchy"];
 
 export async function readUserData(): Promise<UserData> {
   const stored = (await Storage.getItem(storageKey)) ?? (await Storage.getItem(legacyStorageKey));

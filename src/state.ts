@@ -1,8 +1,9 @@
-import { DockIcon } from "cozydict-native";
-import { batch, computed, setColorScheme, setTheme, signal } from "nsh";
+import { DockIcon, Omarchy } from "cozydict-native";
+import { batch, computed, effect, setColorScheme, setTheme, signal } from "nsh";
 import baseTheme from "../theme.json";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { containsHan, lookup, normalize, pronounce, reverseLookup, search, type Accent, type Entry, type RelatedEntry, type Variant } from "./dictionary";
+import { omarchyCssVars, parseOmarchyTheme, type OmarchyPalette } from "./omarchy-theme";
 import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type SelectionModifier, type UserData } from "./user-data";
 import type { SidebarIcon } from "./sidebar-icons";
 
@@ -27,6 +28,8 @@ export function createDictionaryState() {
   const storageError = signal(false);
   const selectionTrusted = signal(false);
   const preferencesReady = signal(false);
+  const omarchyAvailable = signal(false);
+  const omarchyPalette = signal<OmarchyPalette | null>(null);
   const speaking = signal<Accent | null>(null);
   const speechError = signal(false);
   const entry = computed(() => entries()[selected()] ?? null);
@@ -37,19 +40,73 @@ export function createDictionaryState() {
   let lookupVersion = 0;
   let suggestionVersion = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+  let omarchyLoaded = "";
+  let omarchyReading = false;
 
-  function applyInterfaceFont(font: string) {
-    setTheme(font ? { cssVars: { ...baseTheme.cssVars, theme: { ...baseTheme.cssVars.theme, "font-sans": font } } } : null);
+  function baseThemeFor(font: string) {
+    return font ? { cssVars: { ...baseTheme.cssVars, theme: { ...baseTheme.cssVars.theme, "font-sans": font } } } : null;
   }
 
   function applyDockIcon(icon: SidebarIcon) {
     void DockIcon.set(icon).catch((error) => console.warn("Unable to update Dock icon", error));
   }
 
-  const ready = readUserData().then((stored) => {
-    data.set(stored);
-    setColorScheme(stored.theme);
-    applyInterfaceFont(stored.interfaceFont);
+  async function refreshOmarchy() {
+    if (omarchyReading) return;
+    omarchyReading = true;
+    try {
+      const raw = await Omarchy.theme();
+      if (!raw || raw === omarchyLoaded) return;
+      const palette = parseOmarchyTheme(raw);
+      if (!palette) return;
+      omarchyLoaded = raw;
+      omarchyPalette.set(palette);
+      if (data().theme === "omarchy") applyAppearance();
+    } catch (error) {
+      console.warn("Unable to read Omarchy theme", error);
+    } finally {
+      omarchyReading = false;
+    }
+  }
+
+  function applyAppearance() {
+    const appearance = data().theme;
+    const font = data().interfaceFont;
+    const palette = omarchyPalette();
+    if (appearance === "omarchy") {
+      void Omarchy.setTranslucent(true).catch((error) => console.warn("Unable to make Omarchy windows translucent", error));
+      if (palette) {
+        setColorScheme(palette.mode);
+        setTheme({ cssVars: omarchyCssVars(palette, baseTheme.cssVars, font) });
+      } else {
+        setColorScheme("system");
+        setTheme(baseThemeFor(font));
+      }
+    } else {
+      void Omarchy.setTranslucent(false).catch((error) => console.warn("Unable to restore window opacity", error));
+      setColorScheme(appearance);
+      setTheme(baseThemeFor(font));
+    }
+  }
+
+  effect(() => {
+    if (data().theme !== "omarchy" || !omarchyAvailable()) return;
+    void refreshOmarchy();
+    const timer = setInterval(() => void refreshOmarchy(), 600);
+    return () => clearInterval(timer);
+  });
+
+  const ready = Promise.all([
+    (async () => {
+      try { return Boolean(await Omarchy.available()); }
+      catch (error) { console.warn("Unable to check Omarchy", error); return false; }
+    })(),
+    readUserData(),
+  ]).then(([available, stored]) => {
+    omarchyAvailable.set(available);
+    const theme = stored.theme === "omarchy" && !available ? "system" : stored.theme;
+    data.set({ ...stored, theme });
+    applyAppearance();
     applyDockIcon(stored.sidebarIcon);
   }).catch((error) => {
     console.warn(error);
@@ -58,8 +115,10 @@ export function createDictionaryState() {
 
   async function changeData(change: (current: UserData) => UserData) {
     await ready;
-    const next = change(data());
+    const before = data();
+    const next = change(before);
     data.set(next);
+    if (next.theme !== before.theme || next.interfaceFont !== before.interfaceFont) applyAppearance();
     try {
       await saveUserData(next);
       storageError.set(false);
@@ -210,10 +269,9 @@ export function createDictionaryState() {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
     canGoBack, canGoForward, goBack: () => moveVisit(-1), goForward: () => moveVisit(1),
     term, entries, reverseResults, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
-    speaking, speechError, speak, toggleFavorite, language, label, theme,
+    speaking, speechError, speak, toggleFavorite, language, label, theme, omarchyAvailable,
     setInterfaceFont: (font: string) => void changeData((current) => {
       const interfaceFont = font.trim();
-      applyInterfaceFont(interfaceFont);
       return { ...current, interfaceFont };
     }),
     setReadingFont: (readingFont: string) => void changeData((current) => ({ ...current, readingFont: readingFont.trim() })),
@@ -229,7 +287,7 @@ export function createDictionaryState() {
     setVariant: (variant: Variant) => void changeData((current) => ({ ...current, variant })),
     setLanguage: (interfaceLanguage: InterfaceLanguage) => void changeData((current) => ({ ...current, interfaceLanguage })),
     setTheme: (next: Appearance) => {
-      setColorScheme(next);
+      if (next === "omarchy" && !omarchyAvailable()) return;
       void changeData((current) => ({ ...current, theme: next }));
     },
   };

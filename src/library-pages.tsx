@@ -222,9 +222,9 @@ function Settings(props: PageProps) {
       <Section text={t("theme")} />
       <Note text={t("themeNote")} />
       <Segmented>
-        {(["light", "dark", "system"] as const).map((theme) => <Segment
+        {(state.omarchyAvailable() ? (["light", "dark", "system", "omarchy"] as const) : (["light", "dark", "system"] as const)).map((theme) => <Segment
           testID={`theme-${theme}`}
-          label={t(theme === "light" ? "themeLight" : theme === "dark" ? "themeDark" : "themeSystem")}
+          label={t(theme === "light" ? "themeLight" : theme === "dark" ? "themeDark" : theme === "system" ? "themeSystem" : "themeOmarchy")}
           selected={state.theme() === theme}
           onPress={() => state.setTheme(theme)}
         />)}

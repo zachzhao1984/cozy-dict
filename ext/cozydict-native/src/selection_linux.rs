@@ -1,6 +1,7 @@
 //! Reads the Wayland primary selection and places the selection panel on Hyprland.
 //! No clipboard history, keystrokes, or events are recorded.
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -53,6 +54,103 @@ static PLACEMENT: Mutex<Placement> = Mutex::new(Placement {
     previous_focus: None,
     panel: None,
 });
+
+/// Omarchy appearance: the whole app window (main and selection panel) is slightly translucent.
+const APP_OPACITY: f64 = 0.9;
+const OPACITY_PROPS: [&str; 3] = ["opacity", "opacity_inactive", "opacity_fullscreen"];
+static APP_TRANSLUCENT: AtomicBool = AtomicBool::new(false);
+/// Windows whose opacity this module lowered, with the property values to restore when turning it off.
+static OPACITY_OVERRIDES: Mutex<Vec<(String, Vec<(String, String)>)>> = Mutex::new(Vec::new());
+
+fn window_opacity(address: &str, prop: &str) -> Option<f64> {
+    let output = hyprctl(&["getprop", &format!("address:{address}"), prop], Duration::from_millis(500))?;
+    let text = String::from_utf8_lossy(&output);
+    text.lines().next()?.trim().parse::<f64>().ok()
+}
+
+fn set_window_opacity(address: &str, prop: &str, value: &str) -> bool {
+    let lua = format!(
+        "hl.dsp.window.set_prop({{ prop = \"{prop}\", value = \"{value}\", window = \"address:{address}\" }})"
+    );
+    dispatch(&lua, &[])
+}
+
+/// Lowers one of the app's windows to the app opacity, keeping any more translucent desktop rule intact.
+fn apply_app_opacity(address: &str) {
+    if !APP_TRANSLUCENT.load(Ordering::Relaxed) {
+        return;
+    }
+    let Ok(mut overrides) = OPACITY_OVERRIDES.lock() else {
+        return;
+    };
+    if overrides.iter().any(|(item, _)| item == address) {
+        return;
+    }
+    let mut saved = Vec::new();
+    for prop in OPACITY_PROPS {
+        let Some(current) = window_opacity(address, prop) else {
+            continue;
+        };
+        if current <= APP_OPACITY + 0.0001 {
+            continue;
+        }
+        if set_window_opacity(address, prop, &format!("{APP_OPACITY}")) {
+            saved.push((prop.to_owned(), format!("{current}")));
+        }
+    }
+    if !saved.is_empty() {
+        overrides.push((address.to_owned(), saved));
+    }
+}
+
+/// Makes the app's windows translucent while Omarchy's appearance is selected, and restores them after.
+pub fn set_app_opacity(enabled: bool) {
+    let was = APP_TRANSLUCENT.swap(enabled, Ordering::Relaxed);
+    if enabled {
+        if was {
+            return;
+        }
+        if hyprctl(&["-j", "monitors"], Duration::from_millis(500)).is_none() {
+            return;
+        }
+        let deadline = Instant::now() + Duration::from_millis(2000);
+        loop {
+            let clients = own_clients();
+            if !clients.is_empty() {
+                for (address, _, _) in clients {
+                    apply_app_opacity(&address);
+                }
+                break;
+            }
+            if Instant::now() >= deadline {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    } else {
+        let overrides: Vec<(String, Vec<(String, String)>)> = {
+            let Ok(mut overrides) = OPACITY_OVERRIDES.lock() else {
+                return;
+            };
+            if !was && overrides.is_empty() {
+                return;
+            }
+            overrides.drain(..).collect()
+        };
+        if overrides.is_empty() || hyprctl(&["-j", "monitors"], Duration::from_millis(500)).is_none() {
+            return;
+        }
+        let clients: Vec<String> = own_clients().into_iter().map(|(address, _, _)| address).collect();
+        for (address, saved) in overrides {
+            if !clients.iter().any(|client| client == &address) {
+                continue;
+            }
+            for (prop, original) in saved {
+                set_window_opacity(&address, &prop, &original);
+            }
+        }
+    }
+}
 
 /// The primary selection that was already there when lookup was enabled, so it is not looked up
 /// until the user selects something else.
@@ -270,8 +368,11 @@ pub fn take_outside_press() -> bool {
 }
 
 pub fn stop_watch() {
-    if let Ok(mut placement) = PLACEMENT.lock() {
-        placement.panel = None;
+    let panel = PLACEMENT.lock().ok().and_then(|mut placement| placement.panel.take());
+    if let Some(panel) = panel {
+        if let Ok(mut overrides) = OPACITY_OVERRIDES.lock() {
+            overrides.retain(|(address, _)| address != &panel);
+        }
     }
 }
 
@@ -337,6 +438,7 @@ pub fn place_panel(x: f64, y: f64, width: f64, height: f64) -> Result<(), String
         placement.panel = Some(address.clone());
     }
     let spec = format!("address:{address}");
+    apply_app_opacity(&address);
     if !floating {
         dispatch(
             &format!("hl.dsp.window.float({{ action = \"on\", window = \"{spec}\" }})"),

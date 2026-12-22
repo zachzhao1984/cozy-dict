@@ -655,6 +655,64 @@ test("starts with the saved theme and interface language", async () => {
   expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#131a2bff");
 });
 
+test("offers the Omarchy appearance only on Omarchy and follows its theme live", async () => {
+  const colors = (values: Record<string, string>, mode: string) =>
+    `mode = "${mode}"\n` + Object.entries(values).map(([key, value]) => `${key} = "${value}"`).join("\n");
+  const dark = () => JSON.stringify({
+    name: "test-dark", generation: "1", lightMode: false,
+    colors: colors({ background: "#102030", dark_background: "#0a1520", lighter_background: "#1a2a3a",
+      foreground: "#e0e8f0", selection: "#304050", accent: "#ff8800", muted: "#8090a0",
+      red: "#c04040", green: "#40a060", yellow: "#b09030", blue: "#4488cc", magenta: "#a050c0", cyan: "#40a0b0" }, "dark"),
+  });
+  const light = () => JSON.stringify({
+    name: "test-light", generation: "2", lightMode: false,
+    colors: colors({ background: "#f0f4f8", dark_background: "#e0e6ee", lighter_background: "#d8e0ea",
+      foreground: "#102030", selection: "#c0ccda", accent: "#2050c0", muted: "#708090" }, "light"),
+  });
+  let current = dark();
+  const translucency: boolean[] = [];
+  const without = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
+    "DockIcon.set": () => {}, "Omarchy.available": () => false, "Omarchy.setTranslucent": () => {},
+  } } });
+  await without.waitFor("text:record");
+  await without.press("id:nav-settings");
+  expect(without.shows("id:theme-omarchy")).toBe(false);
+  await without.press("id:theme-system");
+
+  const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
+    "DockIcon.set": () => {},
+    "Omarchy.available": () => true,
+    "Omarchy.theme": () => current,
+    "Omarchy.setTranslucent": (enabled: boolean) => { translucency.push(enabled); },
+  } } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.waitFor("id:theme-omarchy");
+  expect(app.texts()).toContain("Omarchy");
+  await app.press("id:theme-omarchy");
+  await app.waitUntil(() => app.viewStyle("id:sidebar")!.backgroundColor === "#0a1520ff");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").theme === "omarchy");
+  expect(translucency.at(-1)).toBe(true);
+  current = light();
+  await app.waitUntil(() => app.viewStyle("id:sidebar")!.backgroundColor === "#e0e6eeff", { timeout: 4000 });
+  await app.press("id:theme-system");
+  await app.waitUntil(() => translucency.at(-1) === false);
+  await app.setColorScheme("dark");
+  await app.waitUntil(() => app.viewStyle("id:sidebar")!.backgroundColor === "#131a2bff");
+});
+
+test("does not keep the Omarchy appearance when Omarchy is unavailable", async () => {
+  const app = await open("./App.tsx", {
+    ...desktop,
+    storage: { "lexicon.user.v2": JSON.stringify({ ...JSON.parse(JSON.stringify({ variant: "simplified", interfaceLanguage: "zh", theme: "omarchy", sidebarIcon: "cozydict", showMenuBarIcon: true, mascotAnimation: true, selectionLookup: false, selectionModifier: "alt", interfaceFont: "", readingFont: "", history: [], favorites: [] })) }) },
+    modules: { "cozydict-native": { "DockIcon.set": () => {}, "Omarchy.available": () => false, "Omarchy.setTranslucent": () => {} } },
+  });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  expect(app.shows("id:theme-omarchy")).toBe(false);
+  expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#f0f3fbff");
+});
+
 test("persists the selected sidebar icon", async () => {
   const icons: string[] = [];
   const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": { "DockIcon.set": (icon: string) => { icons.push(icon); } } } });
@@ -719,7 +777,10 @@ test("looks up selected text with the chosen modifier and saves matches to histo
   await app.waitFor("id:selection-ipa-uk");
   expect(app.window("selection-lookup").state()!.bounds.origin).toEqual({ x: 100, y: 128 });
   selectionY = 950;
-  await app.waitUntil(() => app.window("selection-lookup").state()?.bounds.origin.y === 702);
+  await app.waitUntil(() => {
+    const state = app.window("selection-lookup").state();
+    return !!state && Math.abs(state.bounds.origin.y - (950 - state.bounds.size.height - 8)) < 0.5;
+  });
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").selectionLookup === true);
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.[0] === "global");
   expect(JSON.parse(app.storage()["lexicon.user.v2"]).history).toEqual(["global"]);

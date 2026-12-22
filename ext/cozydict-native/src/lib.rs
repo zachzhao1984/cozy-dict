@@ -2,12 +2,13 @@ use nsh_core::prelude::*;
 
 mod cli_install;
 mod dictionary;
+mod omarchy;
 mod selection;
 mod speech;
 
 #[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>().module::<CommandLine>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<Omarchy>().module::<UpdatePreferences>().module::<CommandLine>();
 }
 
 /// Installs the command bundled with this desktop app for the current user.
@@ -106,6 +107,28 @@ impl DesktopSupport {
             #[cfg(not(target_os = "linux"))]
             { false }
         }).await.map_err(|error| error.to_string())
+    }
+}
+
+/// Follows the desktop theme on Omarchy when it is installed.
+#[module]
+pub struct Omarchy;
+
+#[module]
+impl Omarchy {
+    /// Reports whether this machine runs Omarchy.
+    pub async fn available() -> Result<bool, String> {
+        blocking(omarchy::available).await.map_err(|error| error.to_string())
+    }
+
+    /// Returns the current Omarchy theme, or `null` when none is readable.
+    pub async fn theme() -> Result<Option<String>, String> {
+        blocking(omarchy::theme).await.map_err(|error| error.to_string())
+    }
+
+    /// Makes the app's windows translucent while Omarchy's appearance is active, and restores them after.
+    pub async fn set_translucent(enabled: bool) -> Result<(), String> {
+        blocking(move || omarchy::set_translucent(enabled)).await.map_err(|error| error.to_string())
     }
 }
 
