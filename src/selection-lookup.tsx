@@ -3,7 +3,7 @@ import { computed, createMotion, effect, platform, reduceMotion, Scroll, signal,
 import { displays, Window } from "nsh/desktop";
 import { lookup, translate, type Entry } from "./dictionary";
 import type { DictionaryState } from "./state";
-import { Button, Note } from "./ui";
+import { Button, color, Note } from "./ui";
 
 type SelectedText = { text: string; pid: number; x: number; y: number; width?: number; height?: number;
   monitor?: { name: string; scale: number; nativeX: number; nativeY: number; width: number; height: number; primary: boolean } };
@@ -165,7 +165,7 @@ export function startSelectionLookup(state: DictionaryState) {
         style={{ maxHeight: popupHeight, backgroundColor: token("card"), borderColor: token("border"), ...card.style }}>
         <View class="flex-row items-center justify-between gap-2">
           <Text role="header" class="min-w-0 flex-1 text-2xl font-bold" style={{ color: token("foreground") }}>{word()}</Text>
-          <View class="rounded-md" style={{ backgroundColor: token("wash-hover") }}>
+          <View class="rounded-md" style={{ backgroundColor: color("wash-hover") }}>
             <Button label={state.label("selectionClose")} icon="close" iconOnly variant="plain" size="sm"
               onPress={() => closePopup()} />
           </View>

@@ -2,13 +2,12 @@ use nsh_core::prelude::*;
 
 mod cli_install;
 mod dictionary;
-mod omarchy;
 mod selection;
 mod speech;
 
 #[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<Omarchy>().module::<UpdatePreferences>().module::<CommandLine>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>().module::<CommandLine>();
 }
 
 /// Installs the command bundled with this desktop app for the current user.
@@ -108,27 +107,38 @@ impl DesktopSupport {
             { false }
         }).await.map_err(|error| error.to_string())
     }
-}
 
-/// Follows the desktop theme on Omarchy when it is installed.
-#[module]
-pub struct Omarchy;
-
-#[module]
-impl Omarchy {
     /// Reports whether this machine runs Omarchy.
-    pub async fn available() -> Result<bool, String> {
-        blocking(omarchy::available).await.map_err(|error| error.to_string())
+    pub async fn omarchy_available() -> Result<bool, String> {
+        blocking(|| {
+            #[cfg(target_os = "linux")]
+            {
+                let installed = |path: &std::path::Path| path.join("themes").is_dir() || path.join("bin").is_dir();
+                if let Some(path) = std::env::var_os("OMARCHY_PATH") {
+                    if installed(std::path::Path::new(&path)) {
+                        return true;
+                    }
+                }
+                if let Some(home) = std::env::var_os("HOME") {
+                    if installed(&std::path::Path::new(&home).join(".local/share/omarchy")) {
+                        return true;
+                    }
+                }
+                installed(std::path::Path::new("/usr/share/omarchy"))
+            }
+            #[cfg(not(target_os = "linux"))]
+            { false }
+        }).await.map_err(|error| error.to_string())
     }
 
-    /// Returns the current Omarchy theme, or `null` when none is readable.
-    pub async fn theme() -> Result<Option<String>, String> {
-        blocking(omarchy::theme).await.map_err(|error| error.to_string())
-    }
-
-    /// Makes the app's windows translucent while Omarchy's appearance is active, and restores them after.
-    pub async fn set_translucent(enabled: bool) -> Result<(), String> {
-        blocking(move || omarchy::set_translucent(enabled)).await.map_err(|error| error.to_string())
+    /// Makes the app's windows translucent on Hyprland while the Omarchy appearance is active.
+    pub async fn set_omarchy_translucent(enabled: bool) -> Result<(), String> {
+        blocking(move || {
+            #[cfg(target_os = "linux")]
+            { selection::linux::set_app_opacity(enabled); }
+            #[cfg(not(target_os = "linux"))]
+            { let _ = enabled; }
+        }).await.map_err(|error| error.to_string())
     }
 }
 

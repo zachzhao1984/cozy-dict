@@ -17,7 +17,34 @@ export type Role =
   | "sidebar" | "sidebar-foreground" | "sidebar-accent" | "sidebar-accent-foreground" | "sidebar-border"
   | "sidebar-primary" | "sidebar-primary-foreground" | "wash-hover" | "rail-hover";
 
-const color = (role: Role): string => token(role) as string;
+const readToken = (name: string): string | undefined => {
+  const value = (token as (name: string) => unknown)(name);
+  return typeof value === "string" ? value : undefined;
+};
+
+const mixColor = (a: string | undefined, b: string | undefined, bPercent: number): string | undefined => {
+  if (!a || !b) return a ?? b;
+  return `color-mix(in srgb, ${a} ${100 - bPercent}%, ${b} ${bPercent}%)`;
+};
+
+/** A theme role's color, deriving app-only roles from the base tokens when a theme omits them. */
+export function color(role: Role): string {
+  const value = readToken(role);
+  if (value) return value;
+  switch (role) {
+    case "primary-hover": return mixColor(readToken("primary"), readToken("foreground"), 14) ?? readToken("primary") ?? "transparent";
+    case "primary-active": return mixColor(readToken("primary"), readToken("foreground"), 26) ?? readToken("primary") ?? "transparent";
+    case "favorite": return readToken("destructive") ?? readToken("danger") ?? "transparent";
+    case "sidebar-accent": return readToken("accent") ?? readToken("selection") ?? readToken("muted") ?? "transparent";
+    case "sidebar-accent-foreground": return readToken("accent-foreground") ?? readToken("foreground") ?? "inherit";
+    case "sidebar-primary": return readToken("primary") ?? "transparent";
+    case "sidebar-primary-foreground": return readToken("primary-foreground") ?? readToken("foreground") ?? "inherit";
+    case "sidebar-border": return readToken("border") ?? "transparent";
+    case "wash-hover": return readToken("accent") ?? readToken("selection") ?? readToken("muted") ?? "transparent";
+    case "rail-hover": return readToken("accent") ?? readToken("selection") ?? readToken("muted") ?? "transparent";
+    default: return "transparent";
+  }
+}
 
 /** The app's icons, one per job, from the single family the app uses (Lucide). */
 const glyphs = {
@@ -37,34 +64,19 @@ const glyphs = {
 
 type IconName = keyof typeof glyphs;
 
-/** The text color of each role, for an icon drawn in `currentColor`. */
-const tints: Record<Role, string> = {
-  background: "text-background",
-  foreground: "text-foreground",
-  card: "text-card",
-  muted: "text-muted",
-  "muted-foreground": "text-muted-foreground",
-  secondary: "text-secondary",
-  "secondary-foreground": "text-secondary-foreground",
-  primary: "text-primary",
-  "primary-foreground": "text-primary-foreground",
-  "primary-hover": "text-primary-hover",
-  "primary-active": "text-primary-active",
-  accent: "text-accent",
-  "accent-foreground": "text-accent-foreground",
-  border: "text-border",
-  ring: "text-ring",
-  destructive: "text-destructive",
-  favorite: "text-favorite",
-  sidebar: "text-sidebar",
-  "sidebar-foreground": "text-sidebar-foreground",
-  "sidebar-accent": "text-sidebar-accent",
-  "sidebar-accent-foreground": "text-sidebar-accent-foreground",
-  "sidebar-border": "text-sidebar-border",
-  "sidebar-primary": "text-sidebar-primary",
-  "sidebar-primary-foreground": "text-sidebar-primary-foreground",
-  "wash-hover": "text-wash-hover",
-  "rail-hover": "text-rail-hover"
+const tintClass = (role: Role): string => {
+  if (readToken(role)) return `text-${role}`;
+  switch (role) {
+    case "sidebar-accent-foreground": return "text-accent-foreground";
+    case "sidebar-accent": return "text-accent";
+    case "sidebar-primary": return "text-primary";
+    case "sidebar-primary-foreground": return "text-primary-foreground";
+    case "sidebar-border": return "text-border";
+    case "favorite": return "text-destructive";
+    case "wash-hover": case "rail-hover": return "text-accent";
+    case "primary-hover": case "primary-active": return "text-primary";
+    default: return "text-foreground";
+  }
 };
 
 /** An icon of the app's family, drawn in a theme color and hidden from screen readers. */
@@ -72,7 +84,7 @@ export function Icon(props: { name: IconName; color?: Role; size?: number }) {
   return <Glyph
     icon={glyphs[props.name]}
     size={props.size ?? 17}
-    class={tints[props.color ?? "foreground"]}
+    class={tintClass(props.color ?? "foreground")}
     style={{ pointerEvents: "none" }}
   />;
 }
@@ -155,7 +167,7 @@ export function FavoriteButton(props: { selected: boolean; label: string; onPres
     activeStyle={{ backgroundColor: color("secondary") }}
     focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
     <View style={heart.style}>
-      <Glyph icon={props.selected ? filledHeart : Heart} size={30} class={tints[props.selected ? "favorite" : "muted-foreground"]} style={{ pointerEvents: "none" }} />
+      <Glyph icon={props.selected ? filledHeart : Heart} size={30} class={tintClass(props.selected ? "favorite" : "muted-foreground")} style={{ pointerEvents: "none" }} />
     </View>
   </BaseButton>;
 }
@@ -187,7 +199,7 @@ export function Switch(props: { label: string; checked: boolean; onChange: (chec
   return <BaseSwitch testID={props.testID} accessibilityLabel={props.label}
     checked={props.checked} disabled={props.disabled} onChange={({ checked }) => props.onChange(checked)}
     class="min-h-8 self-start flex-row items-center gap-3 rounded-md"
-    trackClass="w-11 rounded-full bg-muted-foreground p-0.5 transition-colors duration-150 motion-reduce:transition-none checked:bg-primary active:bg-foreground checked:active:bg-primary-active"
+    trackClass="w-11 rounded-full bg-muted-foreground p-0.5 transition-colors duration-150 motion-reduce:transition-none checked:bg-primary active:bg-foreground checked:active:bg-primary"
     thumbClass="size-5 rounded-full bg-card transition-transform duration-150 motion-reduce:transition-none checked:translate-x-5"
     focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
     <Text class="text-sm font-medium text-foreground">{props.label}</Text>
@@ -257,17 +269,28 @@ export function SenseNumber(props: { number: number }) {
 type LevelTagKind = "level" | "zk" | "gk" | "cet4" | "cet6" | "ky";
 
 /** A color-coded, noninteractive dictionary level or exam label. */
+const labelColors = (kind: LevelTagKind): [string, string] => {
+  const bg = readToken(`label-${kind}-bg`);
+  const fg = readToken(`label-${kind}-fg`);
+  if (bg && fg) return [bg, fg];
+  const base = ({
+    level: readToken("chart-1") ?? readToken("primary"),
+    zk: readToken("chart-5") ?? readToken("success"),
+    gk: readToken("chart-4") ?? readToken("warning"),
+    cet4: readToken("chart-2") ?? readToken("primary"),
+    cet6: readToken("chart-3") ?? readToken("destructive"),
+    ky: readToken("chart-2") ?? readToken("accent"),
+  } as const)[kind];
+  return [
+    mixColor(base, readToken("background"), 18) ?? readToken("muted") ?? "transparent",
+    mixColor(base, readToken("foreground"), 30) ?? readToken("foreground") ?? "inherit",
+  ];
+};
+
 export function LevelTag(props: { text: string; kind: LevelTagKind }) {
-  const colors = {
-    level: ["label-level-bg", "label-level-fg"],
-    zk: ["label-zk-bg", "label-zk-fg"],
-    gk: ["label-gk-bg", "label-gk-fg"],
-    cet4: ["label-cet4-bg", "label-cet4-fg"],
-    cet6: ["label-cet6-bg", "label-cet6-fg"],
-    ky: ["label-ky-bg", "label-ky-fg"],
-  } as const;
-  return <View class="shrink-0 rounded-md px-2 py-1" style={{ backgroundColor: token(colors[props.kind][0]) }}>
-    <Text class="text-xs font-semibold" style={{ color: token(colors[props.kind][1]) }}>{props.text}</Text>
+  const colors = labelColors(props.kind);
+  return <View class="shrink-0 rounded-md px-2 py-1" style={{ backgroundColor: colors[0] }}>
+    <Text class="text-xs font-semibold" style={{ color: colors[1] }}>{props.text}</Text>
   </View>;
 }
 
@@ -345,7 +368,7 @@ export function FontPicker(props: {
     triggerButton={<View class="px-1"><Icon name="chevron" color="muted-foreground" size={16} /></View>}
     offset={4}
     onChange={({ value }) => props.onSave(value[0] ?? "")}
-    class="min-h-10 min-w-44 flex-1 flex-row items-center gap-1 rounded-(--radius-field) border px-3"
+    class="min-h-10 min-w-44 flex-1 flex-row items-center gap-1 rounded-(--radius) border px-3"
     style={{ backgroundColor: color("card"), borderColor: color("border") }}
     inputClass="min-w-0 flex-1 text-base"
     inputStyle={{ color: color("foreground"), placeholderColor: color("muted-foreground") }}

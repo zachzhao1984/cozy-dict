@@ -1,9 +1,9 @@
-import { DockIcon, Omarchy } from "cozydict-native";
-import { batch, computed, effect, setColorScheme, setTheme, signal } from "nsh";
+import { DesktopSupport, DockIcon } from "cozydict-native";
+import { batch, computed, setColorScheme, setTheme, signal } from "nsh";
+import { Omarchy as OmarchyTheme } from "nsh-omarchy";
 import baseTheme from "../theme.json";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
 import { containsHan, lookup, normalize, pronounce, reverseLookup, search, type Accent, type Entry, type RelatedEntry, type Variant } from "./dictionary";
-import { omarchyCssVars, parseOmarchyTheme, type OmarchyPalette } from "./omarchy-theme";
 import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type SelectionModifier, type UserData } from "./user-data";
 import type { SidebarIcon } from "./sidebar-icons";
 
@@ -29,7 +29,6 @@ export function createDictionaryState() {
   const selectionTrusted = signal(false);
   const preferencesReady = signal(false);
   const omarchyAvailable = signal(false);
-  const omarchyPalette = signal<OmarchyPalette | null>(null);
   const speaking = signal<Accent | null>(null);
   const speechError = signal(false);
   const entry = computed(() => entries()[selected()] ?? null);
@@ -40,8 +39,7 @@ export function createDictionaryState() {
   let lookupVersion = 0;
   let suggestionVersion = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
-  let omarchyLoaded = "";
-  let omarchyReading = false;
+  let followingOmarchy = false;
 
   function baseThemeFor(font: string) {
     return font ? { cssVars: { ...baseTheme.cssVars, theme: { ...baseTheme.cssVars.theme, "font-sans": font } } } : null;
@@ -51,54 +49,29 @@ export function createDictionaryState() {
     void DockIcon.set(icon).catch((error) => console.warn("Unable to update Dock icon", error));
   }
 
-  async function refreshOmarchy() {
-    if (omarchyReading) return;
-    omarchyReading = true;
-    try {
-      const raw = await Omarchy.theme();
-      if (!raw || raw === omarchyLoaded) return;
-      const palette = parseOmarchyTheme(raw);
-      if (!palette) return;
-      omarchyLoaded = raw;
-      omarchyPalette.set(palette);
-      if (data().theme === "omarchy") applyAppearance();
-    } catch (error) {
-      console.warn("Unable to read Omarchy theme", error);
-    } finally {
-      omarchyReading = false;
-    }
-  }
-
   function applyAppearance() {
     const appearance = data().theme;
     const font = data().interfaceFont;
-    const palette = omarchyPalette();
-    if (appearance === "omarchy") {
-      void Omarchy.setTranslucent(true).catch((error) => console.warn("Unable to make Omarchy windows translucent", error));
-      if (palette) {
-        setColorScheme(palette.mode);
-        setTheme({ cssVars: omarchyCssVars(palette, baseTheme.cssVars, font) });
-      } else {
-        setColorScheme("system");
-        setTheme(baseThemeFor(font));
+    if (appearance === "omarchy" && omarchyAvailable()) {
+      void DesktopSupport.setOmarchyTranslucent(true).catch((error) => console.warn("Unable to make Omarchy windows translucent", error));
+      if (!followingOmarchy) {
+        OmarchyTheme.followSystem();
+        followingOmarchy = true;
       }
-    } else {
-      void Omarchy.setTranslucent(false).catch((error) => console.warn("Unable to restore window opacity", error));
-      setColorScheme(appearance);
-      setTheme(baseThemeFor(font));
+      return;
     }
+    if (followingOmarchy) {
+      OmarchyTheme.stopFollowing();
+      followingOmarchy = false;
+    }
+    void DesktopSupport.setOmarchyTranslucent(false).catch((error) => console.warn("Unable to restore window opacity", error));
+    setColorScheme(appearance === "omarchy" ? "system" : appearance);
+    setTheme(baseThemeFor(font));
   }
-
-  effect(() => {
-    if (data().theme !== "omarchy" || !omarchyAvailable()) return;
-    void refreshOmarchy();
-    const timer = setInterval(() => void refreshOmarchy(), 600);
-    return () => clearInterval(timer);
-  });
 
   const ready = Promise.all([
     (async () => {
-      try { return Boolean(await Omarchy.available()); }
+      try { return Boolean(await DesktopSupport.omarchyAvailable()); }
       catch (error) { console.warn("Unable to check Omarchy", error); return false; }
     })(),
     readUserData(),

@@ -175,7 +175,7 @@ function SensePanel(props: DetailProps & { sense: Sense; number: number }) {
     {props.sense.examples.length > 0 && <View class="gap-2">
       <FieldLabel text={t("examples")} />
       {props.sense.examples.map((example) => <Surface tone="wash" class="flex-row items-start gap-3 px-4 py-3.5">
-        <Text class="text-4xl font-bold leading-9" style={{ color: token("primary"), fontFamily: token("font-quote") }}>“</Text>
+        <Text class="text-4xl font-bold leading-9" style={{ color: token("primary"), fontFamily: token("font-quote") || "Georgia" }}>“</Text>
         <View class="min-w-0 flex-1 gap-0.5">
           <Sentence text={example.en} word={props.entry.word} font={state.data().readingFont} />
           {translate(example, state.variant()) &&

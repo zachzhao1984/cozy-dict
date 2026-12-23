@@ -74,7 +74,7 @@ function FontSetting(props: {
           testID={props.id} onSave={props.save} />
       : <View class="flex-row flex-wrap items-center gap-2">
         <Input testID={props.id} accessibilityLabel={props.title} value={draft()} placeholder={props.placeholder}
-          class="min-h-10 min-w-44 flex-1 rounded-(--radius-field) border px-3 text-base"
+          class="min-h-10 min-w-44 flex-1 rounded-(--radius) border px-3 text-base"
           style={{ color: token("foreground"), backgroundColor: token("card"), borderColor: token("border") }}
           focusVisibleStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0 }}
           maxLength={128} submitBehavior="submit" onChange={({ value }) => draft.set(value)} onSubmit={save} />

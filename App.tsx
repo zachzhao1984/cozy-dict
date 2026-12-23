@@ -39,7 +39,7 @@ function Sidebar(props: ScreenProps & { walking: () => boolean; setPerch: (view:
   const { state, label: t } = props;
   const bar = titleBar();
   return <View testID="sidebar" class="w-44 shrink-0 justify-between border-r pb-4"
-    style={{ backgroundColor: token("sidebar"), borderColor: token("sidebar-border") }}>
+    style={{ backgroundColor: token("sidebar"), borderColor: token("border") }}>
     <View class="gap-5">
       <View desktop={{ windowDrag: true }} style={{ height: bar.height || barFallback, backgroundColor: token("sidebar") }} />
       <View class="gap-5 px-3">
@@ -85,9 +85,9 @@ function Toolbar(props: ScreenProps) {
     >
       <View
         desktop={{ windowDrag: false }}
-        class="max-w-sm min-h-8 min-w-0 flex-1 flex-row items-center gap-1 rounded-(--radius-field) px-3"
+        class="max-w-sm min-h-8 min-w-0 flex-1 flex-row items-center gap-1 rounded-(--radius) px-3"
         style={{ backgroundColor: token("muted") }}
-        focusWithinStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0, borderRadius: token("radius-field") }}>
+        focusWithinStyle={{ outlineWidth: 2, outlineColor: token("ring"), outlineOffset: 0, borderRadius: token("radius") }}>
         <Input testID="search-input" accessibilityLabel={t("searchLabel")}
           class="h-7 min-w-0 flex-1 text-base"
           style={{ color: token("foreground"), backgroundColor: token("muted") }}
