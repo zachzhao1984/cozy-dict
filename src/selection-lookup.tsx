@@ -160,7 +160,7 @@ export function startSelectionLookup(state: DictionaryState) {
       <View accessible={false} style={{ display: still ? "none" : "flex", position: "absolute", left: (popupWidth - haloDiameter()) / 2, top: (panelHeight() - haloDiameter()) / 2,
         width: haloDiameter(), height: haloDiameter(), borderRadius: haloDiameter() / 2, borderWidth: 2, borderColor: token("primary"),
         pointerEvents: "none", ...halo.style }} />
-      <View class="w-full gap-3 overflow-hidden rounded-(--radius) border p-4"
+      <View class="w-full gap-3 overflow-hidden border p-4"
         onLayout={({ bounds }) => resizePanel(Math.ceil(bounds.size.height))}
         style={{ maxHeight: popupHeight, backgroundColor: token("card"), borderColor: token("border"), ...card.style }}>
         <View class="flex-row items-center justify-between gap-2">
