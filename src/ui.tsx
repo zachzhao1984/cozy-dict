@@ -150,24 +150,30 @@ export function Button(props: {
 }
 
 /** A save toggle with a brief heart acknowledgement, independent of storage timing. */
-export function FavoriteButton(props: { selected: boolean; label: string; onPress: () => void }) {
+export function FavoriteButton(props: {
+  selected: boolean; label: string; onPress: () => void; size?: "sm" | "md"; testID?: string; disabled?: boolean;
+}) {
   const heart = createMotion();
   const press = () => {
+    if (props.disabled) return;
     const adding = !props.selected;
     props.onPress();
     if (!reduceMotion()) {
       void heart.play({ keyframes: { scale: adding ? [1, 0.84, 1.18, 1] : [1, 0.88, 1] }, duration: 260, easing: "easeOut" });
     }
   };
-  return <BaseButton testID="favorite-word" accessibilityLabel={props.label} selected={props.selected}
+  const small = () => props.size === "sm";
+  return <BaseButton testID={props.testID ?? "favorite-word"} accessibilityLabel={props.label} selected={props.selected}
+    disabled={props.disabled}
     onPress={press}
-    class="size-12 items-center justify-center rounded-full transition duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+    class={`${small() ? "size-8" : "size-12"} items-center justify-center rounded-full transition duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100`}
     style={{ backgroundColor: "transparent", cursor: "default" }}
     hoverStyle={{ backgroundColor: color("wash-hover") }}
     activeStyle={{ backgroundColor: color("secondary") }}
+    disabledStyle={{ opacity: 0.5 }}
     focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
     <View style={heart.style}>
-      <Glyph icon={props.selected ? filledHeart : Heart} size={30} class={tintClass(props.selected ? "favorite" : "muted-foreground")} style={{ pointerEvents: "none" }} />
+      <Glyph icon={props.selected ? filledHeart : Heart} size={small() ? 18 : 30} class={tintClass(props.selected ? "favorite" : "muted-foreground")} style={{ pointerEvents: "none" }} />
     </View>
   </BaseButton>;
 }
@@ -314,24 +320,33 @@ export function Rule(props: { class?: string }) {
   return <View class={`h-px w-full shrink-0 ${props.class ?? ""}`} style={{ backgroundColor: color("border") }} />;
 }
 
-/** A library entry: its order and word stay together as the list recycles cells. */
-export function LibraryRow(props: { word: string; detail?: string; number: number; onPress: () => void }) {
-  return <BaseButton accessibilityLabel={props.word} onPress={props.onPress}
-    class="w-full min-w-0 flex-row items-center gap-4 rounded-lg px-3 py-3.5 transition-colors duration-150 motion-reduce:transition-none"
-    style={{ cursor: "default" }}
-    hoverStyle={{ backgroundColor: color("muted") }}
-    activeStyle={{ backgroundColor: color("secondary") }}
-    focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
-    <Text class="w-8 shrink-0 text-xs font-semibold tabular-nums" style={{ color: color("muted-foreground") }}>
-      {String(props.number).padStart(2, "0")}
-    </Text>
-    <View class="min-w-0 flex-1 gap-0.5">
-      <Text class="min-w-0 text-lg font-semibold" style={{ color: color("foreground") }}>{props.word}</Text>
-      {props.detail && <Text class="text-sm" style={{ color: color("muted-foreground") }}>{props.detail}</Text>}
-    </View>
-    <Icon name="arrow" color="muted-foreground" size={16} />
-  </BaseButton>;
+/** A history entry: the favorite control and the word stay together as the list recycles cells. */
+export function HistoryRow(props: {
+  word: string; detail?: string; selected: boolean; favorite: boolean; favoriteLabel: string;
+  disabledFavorite?: boolean; testID?: string; favoriteTestID?: string;
+  onSelect: () => void; onToggleFavorite: () => void;
+}) {
+  return <View testID={props.testID ? `${props.testID}-surface` : undefined}
+    class="w-full min-w-0 flex-row items-center gap-1 rounded-lg pr-1 transition-colors duration-150 motion-reduce:transition-none"
+    style={{ backgroundColor: props.selected ? color("muted") : "transparent" }}
+    hoverStyle={{ backgroundColor: props.selected ? color("muted") : color("wash-hover") }}
+    activeStyle={{ backgroundColor: props.selected ? color("muted") : color("secondary") }}>
+    <FavoriteButton selected={props.favorite} label={props.favoriteLabel} size="sm"
+      disabled={props.disabledFavorite} testID={props.favoriteTestID} onPress={props.onToggleFavorite} />
+    <BaseButton testID={props.testID} accessibilityLabel={props.word} selected={props.selected} onPress={props.onSelect}
+      class="min-w-0 flex-1 flex-row items-center gap-2 rounded-lg px-2 py-2"
+      style={{ cursor: "default", backgroundColor: "transparent" }}
+      focusVisibleStyle={{ outlineWidth: 2, outlineColor: color("ring"), outlineOffset: 0 }}>
+      <View class="min-w-0 flex-1 gap-0.5">
+        <Text class="min-w-0 text-base font-semibold"
+          style={{ color: color(props.selected ? "primary" : "foreground"), numberOfLines: 1, textOverflow: "ellipsis" }}>{props.word}</Text>
+        {Boolean(props.detail) && <Text class="min-w-0 text-sm leading-5"
+          style={{ color: color("muted-foreground"), numberOfLines: 1, textOverflow: "ellipsis" }}>{props.detail}</Text>}
+      </View>
+    </BaseButton>
+  </View>;
 }
+
 
 /**
  * A searchable picker over the installed font families: typing filters the list, each row is drawn in its

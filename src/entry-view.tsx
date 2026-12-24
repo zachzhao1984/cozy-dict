@@ -4,7 +4,10 @@ import { translate, type Accent, type Entry, type InflectionKind, type RelatedEn
 import type { DictionaryState, Label } from "./state";
 import { Button, FavoriteButton, GrammarTag, Label as FieldLabel, LevelTag, Note, PressRow, Section, SenseNumber, Surface, TabBar, TabItem } from "./ui";
 
-type DetailProps = { entry: Entry; state: DictionaryState; label: Label };
+type DetailProps = { entry: Entry; state: DictionaryState; label: Label;
+  routes?: Entry[]; selectedRoute?: number; onSelectRoute?: (index: number) => void;
+  selectedPart?: number; onSelectPart?: (index: number) => void;
+  term?: string; favorite?: boolean; onToggleFavorite?: () => void; };
 type SenseGroup = { pos: string | null; senses: Sense[] };
 
 function groupSenses(senses: Sense[]): SenseGroup[] {
@@ -91,15 +94,16 @@ function EntryHead(props: DetailProps & { group: () => SenseGroup | undefined })
   const { state, label: t } = props;
   const ipaUs = () => groupIpa(props.group(), "ipaUs", props.entry.ipaUs);
   const ipaUk = () => groupIpa(props.group(), "ipaUk", props.entry.ipaUk);
-  const favorite = () => state.data().favorites.some(({ id }) => id === props.entry.id);
+  const favorite = () => props.favorite ?? state.data().favorites.some(({ id }) => id === props.entry.id);
+  const toggleFavorite = () => props.onToggleFavorite ? props.onToggleFavorite() : state.toggleFavorite();
   return <View class="gap-1">
     <View class="min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-1">
       <Text testID="entry-title" role="header" class="min-w-0 shrink text-6xl font-bold tracking-tighter"
         style={{ color: token("foreground"), lineHeight: 76 }}>{props.entry.word}</Text>
       <FavoriteButton selected={favorite()} label={favorite() ? t("favorited") : t("favorite")}
-        onPress={state.toggleFavorite} />
+        onPress={toggleFavorite} />
     </View>
-    {props.entry.layer === "inflection" && <Note text={sentence("baseForm", state.term(), state.language())} />}
+    {props.entry.layer === "inflection" && <Note text={sentence("baseForm", props.term ?? state.term(), state.language())} />}
     <View class="mt-2 flex-row flex-wrap items-center gap-2">
       {(ipaUs() || !ipaUk()) && <SpeechChip {...props} accent="en-US" ipa={ipaUs()} />}
       {ipaUk() && <SpeechChip {...props} accent="en-GB" ipa={ipaUk()} />}
@@ -126,12 +130,14 @@ function Inflections(props: DetailProps) {
 
 function SenseTabs(props: DetailProps & { groups: SenseGroup[] }) {
   const { state, label: t } = props;
+  const selectedPart = () => props.selectedPart ?? state.selectedPart();
+  const selectPart = (index: number) => props.onSelectPart ? props.onSelectPart(index) : state.selectedPart.set(index);
   return <View class="mt-7">
     <TabBar label={t("meanings")}>
       {props.groups.map((group, index) => <TabItem
         label={group.pos ? partOfSpeech(group.pos, state.language()) : t("otherPartOfSpeech")}
-        selected={state.selectedPart() === index}
-        onPress={() => state.selectedPart.set(index)}
+        selected={selectedPart() === index}
+        onPress={() => selectPart(index)}
       >
         <View class="min-w-0 flex-row flex-wrap items-center gap-x-2">
           <Text class="text-base font-semibold group-selected:text-primary" style={{ color: token("foreground") }}>
@@ -244,16 +250,20 @@ function RelatedSidebar(props: DetailProps) {
 export function EntryView(props: DetailProps) {
   const { state, label: t } = props;
   const groups = () => groupSenses(props.entry.senses);
-  const group = () => groups()[state.selectedPart()] ?? groups()[0];
+  const selectedPart = () => props.selectedPart ?? state.selectedPart();
+  const group = () => groups()[selectedPart()] ?? groups()[0];
+  const routes = () => props.routes ?? state.entries();
+  const selectedRoute = () => props.selectedRoute ?? state.selected();
+  const selectRoute = (index: number) => props.onSelectRoute ? props.onSelectRoute(index) : state.selectEntry(index);
   return <Scroll class="min-h-0 flex-1" testID="word-scroll">
     <View class="flex-col gap-6 px-6 pt-7 pb-12 lg:flex-row lg:items-start lg:gap-8 lg:px-8">
       <View testID="entry-pane" class="min-w-0 flex-1">
-        {state.entries().length > 1 && <View class="mb-4 flex-row flex-wrap gap-2">
-          {state.entries().map((route, index) => <Button
+        {routes().length > 1 && <View class="mb-4 flex-row flex-wrap gap-2">
+          {routes().map((route, index) => <Button
             label={`${route.word} (${t(layerKeys[route.layer])})`}
             variant="chip"
-            selected={state.selected() === index}
-            onPress={() => state.selectEntry(index)}
+            selected={selectedRoute() === index}
+            onPress={() => selectRoute(index)}
           />)}
         </View>}
         <EntryHead {...props} group={group} />

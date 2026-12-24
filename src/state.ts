@@ -209,13 +209,22 @@ export function createDictionaryState() {
     page.set(destination);
   }
 
-  function toggleFavorite() {
-    const currentEntry = entry();
-    if (!currentEntry) return;
-    const query = term();
+  function toggleFavoriteEntry(currentEntry: Entry, query: string) {
     void changeData((current) => ({
       ...current,
       favorites: toggleSavedEntry(current.favorites, currentEntry, query),
+    }));
+  }
+
+  function toggleFavorite() {
+    const currentEntry = entry();
+    if (currentEntry) toggleFavoriteEntry(currentEntry, term());
+  }
+
+  function removeFavorite(id: string) {
+    void changeData((current) => ({
+      ...current,
+      favorites: current.favorites.filter((entry) => entry.id !== id),
     }));
   }
 
@@ -242,7 +251,7 @@ export function createDictionaryState() {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
     canGoBack, canGoForward, goBack: () => moveVisit(-1), goForward: () => moveVisit(1),
     term, entries, reverseResults, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
-    speaking, speechError, speak, toggleFavorite, language, label, theme, omarchyAvailable,
+    speaking, speechError, speak, toggleFavorite, toggleFavoriteEntry, removeFavorite, language, label, theme, omarchyAvailable,
     setInterfaceFont: (font: string) => void changeData((current) => {
       const interfaceFont = font.trim();
       return { ...current, interfaceFont };

@@ -135,7 +135,7 @@ test("library pages show empty state and return to search", async () => {
   await app.waitFor("text:record");
 });
 
-test("history list opens entries after scrolling recycled rows", async () => {
+test("history list selects an entry after scrolling recycled rows", async () => {
   const history = [...Array.from({ length: 40 }, (_, index) => `sampleword${index}`), "software"];
   const app = await open("./App.tsx", { ...desktop, width: 780, colorScheme: "dark", storage: {
     "lexicon.user.v2": JSON.stringify({ history, favorites: [], variant: "simplified", interfaceLanguage: "zh", theme: "system" }),
@@ -145,12 +145,99 @@ test("history list opens entries after scrolling recycled rows", async () => {
   await app.press("id:nav-history");
   await app.waitFor("text:41 个词条");
   expect(app.shows("label:sampleword0")).toBe(true);
-  expect(app.layout("id:library-list")!.width).toBeLessThanOrEqual(780 - 176);
+  expect(app.layout("id:history-list")!.width).toBeLessThanOrEqual(780 - 176);
   expect(app.layout("label:sampleword0")!.clipped).toBe(false);
-  await app.scroll("id:library-list", 5000);
+  await app.scroll("id:history-list", 5000);
   await app.waitFor("label:software");
+  const softwareY = app.layout("label:software")!.y;
+  await app.press("id:history-favorite-software");
+  await app.waitUntil(() => app.accessibility("id:history-favorite-software")!.selected === true);
+  expect(app.shows("label:software")).toBe(true);
+  expect(Math.abs(app.layout("label:software")!.y - softwareY)).toBeLessThan(1);
   await app.press("label:software");
   await app.waitFor("text:programs used by a computer");
+  expect(app.shows("id:entry-title")).toBe(true);
+});
+
+test("history shows brief rows, selects the first record, and toggles favorites from the list", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: {
+    "lexicon.user.v2": JSON.stringify({ history: ["record", "software"], favorites: [], variant: "simplified", interfaceLanguage: "zh", theme: "system" }),
+  } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-history");
+  await app.waitFor("text:2 个词条");
+  await app.waitFor("id:history-row-record");
+  await app.waitFor("id:history-row-software");
+  await app.waitFor("text:written information kept about something");
+  expect(app.accessibility("id:history-row-record")!.selected).toBe(true);
+  expect(app.accessibility("id:history-row-software")!.selected).toBe(false);
+  expect(app.viewStyle("id:history-row-record-surface")!.backgroundColor).toBe("#e7eeffff");
+  expect(app.layout("id:history-row-record-surface")!.width).toBe(app.layout("id:history-list")!.width - 16);
+  await app.hover("id:history-row-record");
+  expect(app.viewStyle("id:history-row-record-surface")!.backgroundColor).toBe("#e7eeffff");
+  expect(["transparent", undefined]).toContain(app.viewStyle("id:history-row-record")!.backgroundColor);
+  await app.hover("id:history-row-software");
+  expect(app.viewStyle("id:history-row-software-surface")!.backgroundColor).toBe("#dbe5fbff");
+  expect(["transparent", undefined]).toContain(app.viewStyle("id:history-row-software")!.backgroundColor);
+  expect(app.texts()).toContain("软件, 软件程序");
+  const brief = app.layout("text:软件, 软件程序")!;
+  const detail = app.layout("id:entry-pane")!;
+  expect(brief.x).toBeLessThan(detail.x);
+  expect(app.layout("id:history-list")!.x).toBeLessThan(detail.x);
+
+  expect(app.accessibility("id:history-favorite-software")!.selected).toBe(false);
+  await app.press("id:history-favorite-software");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").favorites?.some((entry: { word: string }) => entry.word === "software"));
+  await app.waitUntil(() => app.accessibility("id:history-favorite-software")!.selected === true);
+  expect(app.accessibility("id:history-row-record")!.selected).toBe(true);
+  expect(app.texts()).toContain("written information kept about something");
+
+  await app.press("id:history-row-software");
+  await app.waitFor("text:programs used by a computer");
+  expect(app.accessibility("id:history-row-software")!.selected).toBe(true);
+  expect(app.accessibility("id:history-row-record")!.selected).toBe(false);
+  expect(app.texts()).toContain("You need to install new software on your computer.");
+  expect(app.accessibility("id:favorite-word")!.selected).toBe(true);
+  await app.press("id:favorite-word");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").favorites?.length === 0);
+  await app.waitUntil(() => app.accessibility("id:history-favorite-software")!.selected === false);
+});
+
+test("favorites shows brief rows, selects the first favorite, and unfavorites from the list", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: {
+    "lexicon.user.v2": JSON.stringify({ history: [], favorites: [
+      { id: "w001592", word: "software", query: "software" },
+      { id: "w000575", word: "record", query: "record" },
+    ], variant: "simplified", interfaceLanguage: "zh", theme: "system" }),
+  } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-favorites");
+  await app.waitFor("text:2 个词条");
+  await app.waitFor("id:favorites-row-w001592");
+  await app.waitFor("id:favorites-row-w000575");
+  await app.waitFor("text:programs used by a computer");
+  expect(app.accessibility("id:favorites-row-w001592")!.selected).toBe(true);
+  expect(app.accessibility("id:favorites-row-w000575")!.selected).toBe(false);
+  expect(app.viewStyle("id:favorites-row-w001592-surface")!.backgroundColor).toBe("#e7eeffff");
+  expect(app.layout("id:favorites-row-w001592-surface")!.width).toBe(app.layout("id:library-list")!.width - 16);
+  expect(app.texts()).toContain("软件, 软件程序");
+  expect(app.texts()).toContain("记录, 记载");
+  expect(app.layout("id:library-list")!.x).toBeLessThan(app.layout("id:entry-pane")!.x);
+
+  await app.press("id:favorites-row-w000575");
+  await app.waitFor("text:written information kept about something");
+  expect(app.accessibility("id:favorites-row-w000575")!.selected).toBe(true);
+  expect(app.accessibility("id:favorites-favorite-w000575")!.selected).toBe(true);
+  await app.press("id:favorites-favorite-w000575");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").favorites?.length === 1);
+  await app.waitUntil(() => !app.shows("id:favorites-row-w000575"));
+  await app.waitFor("text:programs used by a computer");
+  expect(app.accessibility("id:favorites-row-w001592")!.selected).toBe(true);
+
+  await app.press("id:favorite-word");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").favorites?.length === 0);
+  await app.waitFor("text:收藏的词会显示在这里。");
+  expect(app.texts()).toContain("0 个词条");
 });
 
 test("shows multiple routes and reopens the selected entry from favorites", async () => {

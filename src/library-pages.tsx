@@ -1,6 +1,6 @@
 import { CommandLine, Selection } from "cozydict-native";
 import cliAsset from "../assets/cozydict-cli.bin?url";
-import { appInfo, createMotion, effect, linkedSignal, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
+import { appInfo, computed, createMotion, effect, linkedSignal, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { Application, currentWindow } from "nsh/desktop";
 import { Fonts } from "nsh-fonts";
@@ -9,7 +9,9 @@ import { shellInfo } from "nsh/updater";
 import type { Updater } from "./updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
-import { Button, FontPicker, Icon, IconChoice, LibraryRow, Note, Rule, Section, Segment, Segmented, Switch } from "./ui";
+import { Button, FontPicker, HistoryRow, Icon, IconChoice, Note, Rule, Section, Segment, Segmented, Switch } from "./ui";
+import { EntryView } from "./entry-view";
+import { lookup, translate, type Entry, type Variant } from "./dictionary";
 
 type PageProps = { state: DictionaryState; label: Label; updater: Updater };
 
@@ -23,41 +25,171 @@ function PageBody(props: { children?: JSX.Element }) {
   </Scroll>;
 }
 
-type LibraryItem = { key: string; word: string; query: string; entryId?: string };
+type LibraryRowItem = { key: string; word: string; query: string; entryId?: string; note?: string };
 
-function Library(props: PageProps & { history?: boolean }) {
+function LibraryHeading(props: { icon: "clock" | "bookmark"; title: string; intro: string; count?: string }) {
+  return <View class="gap-2">
+    <View class="flex-row flex-wrap items-center gap-3">
+      <View class="size-10 items-center justify-center rounded-lg" style={{ backgroundColor: token("muted") }}>
+        <Icon name={props.icon} color="primary" size={20} />
+      </View>
+      <PageTitle text={props.title} />
+      {props.count && <Text class="text-sm font-medium tabular-nums" style={{ color: token("muted-foreground") }}>
+        {props.count}
+      </Text>}
+    </View>
+    <Note text={props.intro} />
+  </View>;
+}
+
+function briefDefinition(entry: Entry | null, variant: Variant): string {
+  const sense = entry?.senses[0];
+  if (!sense) return "";
+  return translate(sense, variant) ?? sense.en ?? "";
+}
+
+function DetailLibrary(props: PageProps & {
+  icon: "clock" | "bookmark";
+  title: string;
+  intro: string;
+  emptyText: string;
+  listTestID: string;
+  idPrefix: string;
+  items: () => LibraryRowItem[];
+  rowFavorite?: (item: LibraryRowItem, entry: Entry | null) => boolean;
+  rowFavoriteDisabled?: (item: LibraryRowItem, entry: Entry | null) => boolean;
+  onRowFavorite?: (item: LibraryRowItem, entry: Entry | null) => void;
+}) {
   const { state, label: t } = props;
   const motion = createMotion({ enter: "fadeInUp", duration: 200 });
-  const items = (): LibraryItem[] => props.history
-    ? state.data().history.map((word) => ({ key: word, word, query: word }))
-    : state.data().favorites.map((entry) => ({ key: entry.id, word: entry.word, query: entry.query, entryId: entry.id }));
-  return <View class="min-h-0 min-w-0 flex-1" style={motion.style}>
-    <View class="min-w-0 w-full max-w-3xl flex-1 px-6 pt-8 pb-8 lg:px-8">
-      <View class="mb-5 gap-2">
-        <View class="flex-row flex-wrap items-center gap-3">
-          <View class="size-10 items-center justify-center rounded-lg" style={{ backgroundColor: token("muted") }}>
-            <Icon name={props.history ? "clock" : "bookmark"} color="primary" size={20} />
-          </View>
-          <PageTitle text={props.history ? t("historyTitle") : t("favoritesTitle")} />
-          {state.preferencesReady() && <Text class="text-sm font-medium tabular-nums" style={{ color: token("muted-foreground") }}>
-            {sentence("libraryCount", String(items().length), state.language())}
-          </Text>}
-        </View>
-        <Note text={props.history ? t("historyIntro") : t("favoritesIntro")} />
+  const entries = signal<Record<string, Entry[]>>({});
+  const selectedKey = signal("");
+  const activeKey = computed(() => {
+    const list = props.items();
+    const key = selectedKey();
+    return list.some((item) => item.key === key) ? key : list[0]?.key ?? "";
+  });
+  const selectedRoute = linkedSignal(() => { void activeKey(); return 0; });
+  const selectedPart = linkedSignal(() => { void activeKey(); void selectedRoute(); return 0; });
+  const pending = new Set<string>();
+  let alive = true;
+
+  effect(() => () => { alive = false; });
+
+  const load = (queries: string[]) => {
+    const loaded = untracked(() => entries());
+    for (const query of queries) {
+      if (pending.has(query) || Object.prototype.hasOwnProperty.call(loaded, query)) continue;
+      pending.add(query);
+      void lookup(query).then((found) => {
+        pending.delete(query);
+        if (!alive) return;
+        entries.update((current) => ({ ...current, [query]: found }));
+      }).catch((error) => {
+        pending.delete(query);
+        console.warn("Unable to load library entry", error);
+        if (!alive) return;
+        entries.update((current) => ({ ...current, [query]: [] }));
+      });
+    }
+  };
+
+  effect(() => {
+    if (state.preferencesReady()) load([...new Set(props.items().map((item) => item.query))]);
+  });
+
+  const activeItem = () => props.items().find((item) => item.key === activeKey()) ?? null;
+  const routesFor = (item: LibraryRowItem | null): Entry[] | undefined => {
+    if (!item) return undefined;
+    const routes = entries()[item.query];
+    if (!routes) return undefined;
+    return item.entryId ? routes.filter((route) => route.id === item.entryId) : routes;
+  };
+  const activeRoutes = computed(() => routesFor(activeItem()));
+  const entryFor = (item: LibraryRowItem | null) => routesFor(item)?.[0] ?? null;
+  const selectedEntry = () => {
+    const routes = activeRoutes();
+    return routes ? routes[selectedRoute()] ?? routes[0] ?? null : null;
+  };
+  const isFavorite = (entry: Entry) => state.data().favorites.some(({ id }) => id === entry.id);
+  const rowFavorite = (item: LibraryRowItem, entry: Entry | null) =>
+    props.rowFavorite ? props.rowFavorite(item, entry) : entry ? isFavorite(entry) : false;
+  const rowFavoriteDisabled = (item: LibraryRowItem, entry: Entry | null) =>
+    props.rowFavoriteDisabled ? props.rowFavoriteDisabled(item, entry) : !entry;
+  const rowFavoriteToggle = (item: LibraryRowItem, entry: Entry | null) => {
+    if (props.onRowFavorite) props.onRowFavorite(item, entry);
+    else if (entry) state.toggleFavoriteEntry(entry, item.query);
+  };
+  const rowDetail = (item: LibraryRowItem, entry: Entry | null) => {
+    const brief = briefDefinition(entry, state.variant());
+    return item.note ? [item.note, brief].filter(Boolean).join(" · ") : brief;
+  };
+
+  return <View class="min-h-0 min-w-0 flex-1 flex-row" style={motion.style}>
+    <View class="w-60 shrink-0 border-r xl:w-72" style={{ borderColor: token("border") }}>
+      <View class="px-5 pt-7 pb-4">
+        <LibraryHeading icon={props.icon} title={props.title} intro={props.intro}
+          count={state.preferencesReady() ? sentence("libraryCount", String(props.items().length), state.language()) : undefined} />
       </View>
-      {!state.preferencesReady() ? <Note text={t("libraryLoading")} /> : items().length === 0
-        ? <View class="items-start gap-3 py-8">
-          <Note text={props.history ? t("historyEmpty") : t("favoritesEmpty")} />
-          <Button testID="library-search" variant="secondary" label={t("navSearch")} onPress={() => state.navigate("search")} />
-        </View>
-        : <List testID="library-list" class="min-h-0 min-w-0 w-full flex-1" each={items()} estimatedItemSize={60}
-          keyExtractor={(item) => item.key}>
-          {(item, index) => <LibraryRow word={item().word} number={index() + 1}
-            detail={item().query.toLowerCase() !== item().word.toLowerCase() ? item().query : undefined}
-            onPress={() => void state.openWord(item().query, item().entryId)} />}
-        </List>}
+      {!state.preferencesReady()
+        ? <View class="px-5"><Note text={t("libraryLoading")} /></View>
+        : props.items().length === 0
+          ? <View class="items-start gap-3 px-5 py-6">
+            <Note text={props.emptyText} />
+            <Button testID="library-search" variant="secondary" label={t("navSearch")} onPress={() => state.navigate("search")} />
+          </View>
+          : <List testID={props.listTestID} class="min-h-0 min-w-0 w-full flex-1" each={props.items()} estimatedItemSize={68}
+            keyExtractor={(item) => item.key} contentClass="gap-1 px-2 pt-1 pb-3">
+            {(item) => {
+              const entry = () => entryFor(item());
+              const favorite = () => rowFavorite(item(), entry());
+              return <HistoryRow word={item().word} detail={rowDetail(item(), entry())}
+                selected={activeKey() === item().key} favorite={favorite()}
+                favoriteLabel={`${t(favorite() ? "favorited" : "favorite")} ${item().word}`}
+                disabledFavorite={rowFavoriteDisabled(item(), entry())}
+                testID={`${props.idPrefix}-row-${item().key}`}
+                favoriteTestID={`${props.idPrefix}-favorite-${item().key}`}
+                onSelect={() => selectedKey.set(item().key)}
+                onToggleFavorite={() => { const current = entry(); rowFavoriteToggle(item(), current); }} />;
+            }}
+          </List>}
+    </View>
+    <View class="min-h-0 min-w-0 flex-1">
+      {state.preferencesReady() && Boolean(activeKey()) && (activeRoutes() === undefined
+        ? <View class="px-6 pt-7 lg:px-8"><Note text={t("libraryLoading")} /></View>
+        : !selectedEntry()
+          ? <View class="px-6 pt-7 lg:px-8"><Note text={t("emptyEntry")} /></View>
+          : <EntryView entry={selectedEntry()!} state={state} label={t}
+              routes={activeRoutes()} selectedRoute={selectedRoute()}
+              onSelectRoute={(index) => selectedRoute.set(index)}
+              selectedPart={selectedPart()} onSelectPart={(index) => selectedPart.set(index)}
+              term={activeItem()?.query ?? ""} favorite={isFavorite(selectedEntry()!)}
+              onToggleFavorite={() => {
+                const item = activeItem();
+                const current = selectedEntry();
+                if (item && current) state.toggleFavoriteEntry(current, item.query);
+              }} />)}
     </View>
   </View>;
+}
+
+function HistoryPage(props: PageProps) {
+  const history = computed(() => props.state.data().history);
+  const items = computed<LibraryRowItem[]>(() => history().map((word) => ({ key: word, word, query: word })));
+  return <DetailLibrary {...props} icon="clock" title={props.label("historyTitle")} intro={props.label("historyIntro")}
+    emptyText={props.label("historyEmpty")} listTestID="history-list" idPrefix="history" items={items} />;
+}
+
+function FavoritesPage(props: PageProps) {
+  const favorites = computed(() => props.state.data().favorites);
+  const items = computed<LibraryRowItem[]>(() => favorites().map((entry) => ({
+    key: entry.id, word: entry.word, query: entry.query, entryId: entry.id,
+    note: entry.query.toLowerCase() !== entry.word.toLowerCase() ? entry.query : undefined,
+  })));
+  return <DetailLibrary {...props} icon="bookmark" title={props.label("favoritesTitle")} intro={props.label("favoritesIntro")}
+    emptyText={props.label("favoritesEmpty")} listTestID="library-list" idPrefix="favorites" items={items}
+    rowFavorite={() => true} rowFavoriteDisabled={() => false}
+    onRowFavorite={(item) => props.state.removeFavorite(item.key)} />;
 }
 
 function FontSetting(props: {
@@ -313,8 +445,8 @@ function Settings(props: PageProps) {
 
 export function LibraryPage(props: PageProps) {
   return <>
-    {props.state.page() === "history" && <Library {...props} history />}
-    {props.state.page() === "favorites" && <Library {...props} />}
+    {props.state.page() === "history" && <HistoryPage {...props} />}
+    {props.state.page() === "favorites" && <FavoritesPage {...props} />}
     {props.state.page() === "settings" && <Settings {...props} />}
   </>;
 }
