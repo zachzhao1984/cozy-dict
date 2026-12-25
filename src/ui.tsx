@@ -1,7 +1,7 @@
 import { computed, createMotion, Image, reduceMotion, Text, token, View } from "nsh";
 import { Button as BaseButton, Combobox, Switch as BaseSwitch, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, Clock, Heart, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, Clock, Heart, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
 import type { SidebarIcon } from "./sidebar-icons";
 import { sidebarIcons } from "./sidebar-icons";
@@ -59,7 +59,9 @@ const glyphs = {
   arrow: ArrowRight,
   close: X,
   check: Check,
-  chevron: ChevronDown
+  chevron: ChevronDown,
+  sidebarClose: PanelLeftClose,
+  sidebarOpen: PanelLeftOpen
 } as const;
 
 type IconName = keyof typeof glyphs;

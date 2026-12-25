@@ -9,6 +9,8 @@ type Copy = { en: string; zh: string; hant: string };
  */
 export const copy = {
   navSearch: { en: "Search", zh: "查词", hant: "查詞" },
+  collapseSidebar: { en: "Hide sidebar", zh: "收起侧边栏", hant: "收合側邊欄" },
+  expandSidebar: { en: "Show sidebar", zh: "展开侧边栏", hant: "展開側邊欄" },
   navHistory: { en: "History", zh: "历史", hant: "歷史" },
   navFavorites: { en: "Favorites", zh: "收藏", hant: "收藏" },
   navSettings: { en: "Settings", zh: "设置", hant: "設定" },

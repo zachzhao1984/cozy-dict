@@ -1,5 +1,5 @@
 import { DesktopSupport, Selection } from "cozydict-native";
-import { appInfo, computed, createMotion, effect, Image, List, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
+import { appInfo, computed, createMotion, effect, Image, LayoutAnimation, List, mount, platform, reduceMotion, signal, Text, token, View, windowSize } from "nsh";
 import { shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
 import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
@@ -35,13 +35,21 @@ const navigation = [
 ] as const;
 
 /** The permanent navigation: the word, the reader's own collections, and the mascot at rest. */
-function Sidebar(props: ScreenProps & { walking: () => boolean; setPerch: (view: ViewRef) => void }) {
+function Sidebar(props: ScreenProps & { toggle: () => void; walking: () => boolean; setPerch: (view: ViewRef) => void }) {
   const { state, label: t } = props;
   const bar = titleBar();
-  return <View testID="sidebar" class="w-44 shrink-0 justify-between border-r pb-4"
-    style={{ backgroundColor: token("sidebar"), borderColor: token("border") }}>
+  // Keep the toggle to the right of the native window controls, even in the narrow rail.
+  const sidebarWidth = () => Math.max(176, bar.left + 48);
+  return <View testID="sidebar" class="shrink-0 justify-between border-r pb-4"
+    style={{ width: sidebarWidth(), backgroundColor: token("sidebar"), borderColor: token("border") }}>
     <View class="gap-5">
-      <View desktop={{ windowDrag: true }} style={{ height: bar.height || barFallback, backgroundColor: token("sidebar") }} />
+      <View desktop={{ windowDrag: true }} class="flex-row items-center justify-end px-3"
+        style={{ height: bar.height || barFallback, backgroundColor: token("sidebar") }}>
+        <View desktop={{ windowDrag: false }}>
+          <Button testID="toggle-sidebar" label={t("collapseSidebar")}
+            icon="sidebarClose" iconOnly variant="nav" onPress={props.toggle} />
+        </View>
+      </View>
       <View class="gap-5 px-3">
         <View testID="sidebar-brand">
           <Image src={brand} accessibilityLabel="Cozydict" style={{ width: 152, height: 86, borderRadius: token("radius"), objectFit: "cover" }} />
@@ -68,7 +76,7 @@ function Sidebar(props: ScreenProps & { walking: () => boolean; setPerch: (view:
 }
 
 /** The toolbar: the app's whole search, open on every page. */
-function Toolbar(props: ScreenProps) {
+function Toolbar(props: ScreenProps & { sidebarOpen: boolean; toggleSidebar: () => void }) {
   const { state, label: t } = props;
   const submit = () => void state.openWord(state.input());
   const bar = titleBar();
@@ -80,9 +88,13 @@ function Toolbar(props: ScreenProps) {
         backgroundColor: token("background"),
         minHeight: bar.height || barFallback,
         // Windows and GTK draw their window buttons at this end of the bar.
-        paddingRight: bar.right > 0 ? bar.right + 24 : undefined
+        paddingRight: bar.right > 0 ? bar.right + 24 : undefined,
+        paddingLeft: !props.sidebarOpen && bar.left > 0 ? bar.left + 12 : undefined
       }}
     >
+      {!props.sidebarOpen && <View desktop={{ windowDrag: false }} class="mr-2">
+        <Button testID="toggle-sidebar" label={t("expandSidebar")} icon="sidebarOpen" iconOnly variant="plain" onPress={props.toggleSidebar} />
+      </View>}
       <View
         desktop={{ windowDrag: false }}
         class="max-w-sm min-h-8 min-w-0 flex-1 flex-row items-center gap-1 rounded-(--radius) px-3"
@@ -285,7 +297,18 @@ function App() {
   const walking = signal(false);
   const state = createDictionaryState();
   const updater = createUpdater();
-  const animateMascot = computed(() => state.preferencesReady() && state.data().mascotAnimation && !reduceMotion());
+  const sidebarOpen = signal(true);
+  const toggleSidebar = () => {
+    if (!reduceMotion()) LayoutAnimation.configureNext({
+      duration: 220,
+      create: { type: "easeOut", property: "opacity" },
+      update: { type: "easeInEaseOut" },
+      delete: { type: "easeIn", property: "opacity" },
+    });
+    sidebarOpen.update((open) => !open);
+    walking.set(false);
+  };
+  const animateMascot = computed(() => sidebarOpen() && state.preferencesReady() && state.data().mascotAnimation && !reduceMotion());
   const label = state.label;
   if (!appInfo().development && shellInfo().version != null) {
     let checked = false;
@@ -352,12 +375,13 @@ function App() {
     });
   }
   return <View class="flex-1 flex-row" style={{ backgroundColor: token("background") }}>
-    <Sidebar state={state} label={label} walking={walking} setPerch={(view) => { perch = view; }} />
+    {sidebarOpen() && <Sidebar state={state} label={label} walking={walking}
+      setPerch={(view) => { perch = view; }} toggle={toggleSidebar} />}
     <View class="min-h-0 min-w-0 flex-1">
       {state.storageError() && <View class="border-b px-6 py-2" style={{ borderColor: token("border") }}>
         <Note warning text={label("storageError")} />
       </View>}
-      <Toolbar state={state} label={label} />
+      <Toolbar state={state} label={label} sidebarOpen={sidebarOpen()} toggleSidebar={toggleSidebar} />
       {state.page() === "search"
         ? <SearchScreen state={state} label={label} />
         : <LibraryPage state={state} label={label} updater={updater} />}

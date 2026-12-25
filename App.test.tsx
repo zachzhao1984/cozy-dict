@@ -8,6 +8,37 @@ const desktop = { platform: "macos", width: 1180, height: 800,
   } },
 } as const;
 
+test("sidebar can be hidden and restored without losing the current page", async () => {
+  const app = await open("./App.tsx", { ...desktop, reducedMotion: true });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.press("id:toggle-sidebar");
+  expect(app.shows("id:sidebar")).toBe(false);
+  expect(app.shows("id:nav-settings")).toBe(false);
+  expect(app.layout("id:toggle-sidebar")!.y + app.layout("id:toggle-sidebar")!.height).toBeLessThanOrEqual(56);
+  await app.waitFor("label:展开侧边栏");
+  await app.press("id:toggle-sidebar");
+  await app.waitFor("id:nav-settings");
+  expect(app.layout("id:sidebar")!.width).toBe(176);
+  expect(app.layout("id:toggle-sidebar")!.y + app.layout("id:toggle-sidebar")!.height).toBeLessThanOrEqual(56);
+  expect(app.accessibility("id:nav-settings")!.selected).toBe(true);
+  await app.waitFor("label:收起侧边栏");
+  await app.press("id:nav-search");
+  await app.waitFor("text:record");
+});
+
+test("sidebar toggle remains usable during rapid animated changes", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.press("id:toggle-sidebar");
+  await app.waitFor("label:展开侧边栏");
+  await app.press("id:toggle-sidebar");
+  await app.waitFor("label:收起侧边栏");
+  await app.press("id:toggle-sidebar");
+  await app.waitFor("label:展开侧边栏");
+  expect(app.shows("id:sidebar")).toBe(false);
+});
+
 test("looks up real entries, examples and relations offline", async () => {
   const spoken: string[][] = [];
   const app = await open("./App.tsx", {
