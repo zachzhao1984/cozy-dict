@@ -166,10 +166,25 @@ jobs:
           test -s "release/Cozydict-$version-windows-x86_64-setup.exe"
           test -s "release/Cozydict-$version-linux-x86_64.tar.gz"
           test -s "release/Cozydict-$version-linux-aarch64.tar.gz"
-      - name: Generate update manifest
+      - name: Test delta manifest generation
+        run: python scripts/test-update-manifest.py
+      - name: Download previous release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          nsh update-manifest release/*.tar.gz release/*.zip --out release
-          test -s release/latest.json
+          mkdir -p "$RUNNER_TEMP/previous-release"
+          gh release list --limit 100 --exclude-drafts --exclude-pre-releases --json tagName > "$RUNNER_TEMP/releases.json"
+          previous=$(python -c 'import json,re,sys; current=tuple(map(int,sys.argv[1][1:].split("."))); tags=[r["tagName"] for r in json.load(open(sys.argv[2])) if re.fullmatch(r"v\d+\.\d+\.\d+",r["tagName"])]; tags=[t for t in tags if tuple(map(int,t[1:].split("."))) < current]; print(max(tags,key=lambda t:tuple(map(int,t[1:].split("."))),default=""))' "$RELEASE_TAG" "$RUNNER_TEMP/releases.json")
+          if [ -n "$previous" ]; then
+            echo "Generating deltas from $previous"
+            gh release download "$previous" --dir "$RUNNER_TEMP/previous-release" --pattern 'Cozydict-*-linux-*.tar.gz' --pattern 'Cozydict-*-macos-*.tar.gz' --pattern 'Cozydict-*-windows-*.zip'
+          else
+            echo "No earlier stable release; publishing full archives only"
+          fi
+      - name: Generate update manifest and delta patches
+        run: |
+          bash scripts/generate-update-manifest.sh release "$RUNNER_TEMP/previous-release" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

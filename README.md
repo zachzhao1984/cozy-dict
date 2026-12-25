@@ -117,7 +117,7 @@ nsh package --target linux
 
 正式包启动时会静默检查更新，也可在设置中手动检查；下载和安装由 NSH 的更新提示处理。开发运行不检查更新。
 
-发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 分别构建 Linux x86-64、Linux ARM64、Windows、macOS Apple 芯片和 macOS Intel 包，生成 `latest.json` 并发布 Release。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
+发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 分别构建 Linux x86-64、Linux ARM64、Windows、macOS Apple 芯片和 macOS Intel 包；发布时下载上一正式版的对应平台包，使用 NSH 生成差量补丁和 `latest.json`，并同时发布完整包与补丁。匹配上一版本且安装内容未被修改的客户端可下载差量包；没有合适补丁或补丁不可用时回退到完整包。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
 
 ## 词典数据
 
