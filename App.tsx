@@ -311,7 +311,8 @@ function App() {
     effect(() => {
       if (!checked && state.preferencesReady()) {
         checked = true;
-        void updater.check(state.language() === "hant" ? "zh-TW" : state.language(), true);
+        const locale = state.language() === "hant" ? "zh-TW" : state.language();
+        void Promise.resolve().then(() => updater.check(locale, true));
       }
     });
   }

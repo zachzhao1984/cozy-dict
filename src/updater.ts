@@ -28,10 +28,38 @@ export function createUpdater(api: UpdateServices = services) {
   const update = signal<AppUpdate | null>(null);
   const progress = signal<UpdateProgress>({ received: 0 });
   const automatic = signal(false);
+  const preferencesReady = signal(false);
+  const preferencesLoading = signal(false);
   const saving = signal(false);
   const preferenceError = signal(false);
   let preferences: Preferences = {};
   let busy = false;
+  let loading: Promise<boolean> | null = null;
+
+  function loadPreferences(): Promise<boolean> {
+    if (preferencesReady()) return Promise.resolve(true);
+    if (loading) return loading;
+    preferencesLoading.set(true);
+    preferenceError.set(false);
+    loading = (async () => {
+      try {
+        const stored: unknown = JSON.parse(await api.load());
+        if (!stored || typeof stored !== "object" || Array.isArray(stored)) throw new Error("Invalid update preferences");
+        preferences = stored as Preferences;
+        automatic.set(preferences.automatic === true);
+        preferencesReady.set(true);
+        return true;
+      } catch (error) {
+        console.warn("Unable to load update preferences", error);
+        preferenceError.set(true);
+        return false;
+      } finally {
+        preferencesLoading.set(false);
+        loading = null;
+      }
+    })();
+    return loading;
+  }
 
   async function persist(next: Preferences) {
     saving.set(true);
@@ -72,11 +100,7 @@ export function createUpdater(api: UpdateServices = services) {
     if (!quiet) stage.set("checking");
     let autoInstall = false;
     try {
-      const stored: unknown = JSON.parse(await api.load());
-      if (!stored || typeof stored !== "object" || Array.isArray(stored)) throw new Error("Invalid update preferences");
-      preferences = stored as Preferences;
-      automatic.set(preferences.automatic === true);
-      preferenceError.set(false);
+      if (!await loadPreferences()) throw new Error("Update preferences unavailable");
       const found = await api.check({ locale });
       update.set(found);
       if (!found) stage.set(quiet ? "idle" : "current");
@@ -96,7 +120,7 @@ export function createUpdater(api: UpdateServices = services) {
   }
 
   async function setAutomatic(value: boolean) {
-    if (busy || saving()) return;
+    if (!preferencesReady() || saving()) return;
     await persist({ ...preferences, automatic: value });
   }
 
@@ -129,7 +153,7 @@ export function createUpdater(api: UpdateServices = services) {
     if (!busy && !saving() && stage() !== "ready") stage.set("idle");
   }
 
-  return { stage, update, progress, automatic, saving, preferenceError, check, skip, setAutomatic, begin, install, dismiss };
+  return { stage, update, progress, automatic, preferencesReady, preferencesLoading, saving, preferenceError, loadPreferences, check, skip, setAutomatic, begin, install, dismiss };
 }
 
 export type Updater = ReturnType<typeof createUpdater>;

@@ -1,12 +1,12 @@
 import { Canvas, Scroll, Text, token, View } from "nsh";
 import type { DictionaryState } from "./state";
 import type { Updater } from "./updater";
-import { Button, Note, Switch } from "./ui";
+import { Button, Note } from "./ui";
 
 const copy = {
-  en: { title: "Software update", available: "A new version is available", notes: "What's new", later: "Remind me later", skip: "Skip this version", download: "Download update", open: "Open download page", automatic: "Automatically download and install future updates", saving: "Could not save update preferences. Please try again.", downloading: "Downloading update", installing: "Preparing update", ready: "Update downloaded", restart: "Install and restart", onQuit: "Install on quit", staged: "Update will install when you quit.", current: "Cozydict is up to date.", checking: "Checking for updates…", error: "Unable to update. Please try again.", close: "Close", retry: "Try again", unknown: "Downloaded" },
-  zh: { title: "软件更新", available: "发现新版本", notes: "更新内容", later: "稍后提醒", skip: "跳过此版本", download: "下载更新", open: "打开下载页面", automatic: "以后自动下载并安装更新", saving: "无法保存更新设置，请重试。", downloading: "正在下载更新", installing: "正在准备更新", ready: "更新已下载", restart: "安装并重新启动", onQuit: "退出时安装", staged: "更新将在退出应用时安装。", current: "Cozydict 已是最新版本。", checking: "正在检查更新…", error: "更新失败，请重试。", close: "关闭", retry: "重试", unknown: "已下载" },
-  hant: { title: "軟體更新", available: "發現新版本", notes: "更新內容", later: "稍後提醒", skip: "略過此版本", download: "下載更新", open: "開啟下載頁面", automatic: "以後自動下載並安裝更新", saving: "無法儲存更新設定，請重試。", downloading: "正在下載更新", installing: "正在準備更新", ready: "更新已下載", restart: "安裝並重新啟動", onQuit: "結束時安裝", staged: "更新將在結束應用程式時安裝。", current: "Cozydict 已是最新版本。", checking: "正在檢查更新…", error: "更新失敗，請重試。", close: "關閉", retry: "重試", unknown: "已下載" },
+  en: { title: "Software update", available: "A new version is available", notes: "What's new", later: "Remind me later", skip: "Skip this version", download: "Download update", open: "Open download page", saving: "Could not save update preferences. Please try again.", downloading: "Downloading update", installing: "Preparing update", ready: "Update downloaded", restart: "Install and restart", onQuit: "Install on quit", staged: "Update will install when you quit.", current: "Cozydict is up to date.", checking: "Checking for updates…", error: "Unable to update. Please try again.", close: "Close", retry: "Try again", unknown: "Downloaded" },
+  zh: { title: "软件更新", available: "发现新版本", notes: "更新内容", later: "稍后提醒", skip: "跳过此版本", download: "下载更新", open: "打开下载页面", saving: "无法保存更新设置，请重试。", downloading: "正在下载更新", installing: "正在准备更新", ready: "更新已下载", restart: "安装并重新启动", onQuit: "退出时安装", staged: "更新将在退出应用时安装。", current: "Cozydict 已是最新版本。", checking: "正在检查更新…", error: "更新失败，请重试。", close: "关闭", retry: "重试", unknown: "已下载" },
+  hant: { title: "軟體更新", available: "發現新版本", notes: "更新內容", later: "稍後提醒", skip: "略過此版本", download: "下載更新", open: "開啟下載頁面", saving: "無法儲存更新設定，請重試。", downloading: "正在下載更新", installing: "正在準備更新", ready: "更新已下載", restart: "安裝並重新啟動", onQuit: "結束時安裝", staged: "更新將在結束應用程式時安裝。", current: "Cozydict 已是最新版本。", checking: "正在檢查更新…", error: "更新失敗，請重試。", close: "關閉", retry: "重試", unknown: "已下載" },
 };
 
 export function UpdateOverlay(props: { updater: Updater; state: DictionaryState }) {
@@ -49,7 +49,6 @@ export function UpdateOverlay(props: { updater: Updater; state: DictionaryState 
         {u.stage() === "available" && <>
           <Text class="text-sm font-medium text-foreground">{t().available} · {u.update()?.version}</Text>
           {u.update()?.notes && <Scroll class="max-h-36"><Text class="text-sm leading-6 text-muted-foreground">{u.update()?.notes}</Text></Scroll>}
-          {u.update()?.canInstall && <Switch testID="update-automatic" label={t().automatic} checked={u.automatic()} disabled={u.saving()} onChange={(value) => void u.setAutomatic(value)} />}
           {u.preferenceError() && <Note warning text={t().saving} />}
           <View class="flex-row flex-wrap gap-2">
             <Button testID="update-download" variant="primary" label={u.update()?.canInstall ? t().download : t().open} disabled={u.saving()} onPress={() => void u.begin()} />

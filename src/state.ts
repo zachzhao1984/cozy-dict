@@ -221,6 +221,13 @@ export function createDictionaryState() {
     if (currentEntry) toggleFavoriteEntry(currentEntry, term());
   }
 
+  function removeHistory(word: string) {
+    void changeData((current) => ({
+      ...current,
+      history: current.history.filter((item) => item !== word),
+    }));
+  }
+
   function removeFavorite(id: string) {
     void changeData((current) => ({
       ...current,
@@ -259,7 +266,7 @@ export function createDictionaryState() {
     setReadingFont: (readingFont: string) => void changeData((current) => ({ ...current, readingFont: readingFont.trim() })),
     setMascotAnimation: (mascotAnimation: boolean) => void changeData((current) => ({ ...current, mascotAnimation })),
     setSelectionModifier: (modifier: SelectionModifier) => void changeData((current) => ({ ...current, selectionModifier: modifier })),
-    recordHistory,
+    recordHistory, removeHistory,
     setSelectionLookup: (selectionLookup: boolean) => void changeData((current) => ({ ...current, selectionLookup })),
     setMenuBarIcon: (showMenuBarIcon: boolean) => void changeData((current) => ({ ...current, showMenuBarIcon })),
     setSidebarIcon: (sidebarIcon: SidebarIcon) => void changeData((current) => {

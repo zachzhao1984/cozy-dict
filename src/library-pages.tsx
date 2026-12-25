@@ -11,6 +11,7 @@ import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
 import { Button, FontPicker, HistoryRow, Icon, IconChoice, Note, Rule, Section, Segment, Segmented, Switch, TabBar, TabItem } from "./ui";
 import { EntryView } from "./entry-view";
+import { UpdateSettings } from "./update-settings";
 import { lookup, translate, type Entry, type Variant } from "./dictionary";
 
 type PageProps = { state: DictionaryState; label: Label; updater: Updater };
@@ -59,6 +60,7 @@ function DetailLibrary(props: PageProps & {
   rowFavorite?: (item: LibraryRowItem, entry: Entry | null) => boolean;
   rowFavoriteDisabled?: (item: LibraryRowItem, entry: Entry | null) => boolean;
   onRowFavorite?: (item: LibraryRowItem, entry: Entry | null) => void;
+  onRemove?: (item: LibraryRowItem) => void;
 }) {
   const { state, label: t } = props;
   const motion = createMotion({ enter: "fadeInUp", duration: 200 });
@@ -149,6 +151,13 @@ function DetailLibrary(props: PageProps & {
                 disabledFavorite={rowFavoriteDisabled(item(), entry())}
                 testID={`${props.idPrefix}-row-${item().key}`}
                 favoriteTestID={`${props.idPrefix}-favorite-${item().key}`}
+                removeLabel={`${t("removeHistory")} ${item().word}`}
+                removeTestID={`${props.idPrefix}-remove-${item().key}`}
+                onRemove={props.onRemove ? () => {
+                  const current = item();
+                  if (activeKey() === current.key) selectedKey.set("");
+                  props.onRemove?.(current);
+                } : undefined}
                 onSelect={() => selectedKey.set(item().key)}
                 onToggleFavorite={() => { const current = entry(); rowFavoriteToggle(item(), current); }} />;
             }}
@@ -177,7 +186,8 @@ function HistoryPage(props: PageProps) {
   const history = computed(() => props.state.data().history);
   const items = computed<LibraryRowItem[]>(() => history().map((word) => ({ key: word, word, query: word })));
   return <DetailLibrary {...props} icon="clock" title={props.label("historyTitle")} intro={props.label("historyIntro")}
-    emptyText={props.label("historyEmpty")} listTestID="history-list" idPrefix="history" items={items} />;
+    emptyText={props.label("historyEmpty")} listTestID="history-list" idPrefix="history" items={items}
+    onRemove={(item) => props.state.removeHistory(item.key)} />;
 }
 
 function FavoritesPage(props: PageProps) {
@@ -453,6 +463,7 @@ function Settings(props: PageProps) {
       <Section text={t("appUpdates")} />
       {info.version && <Note text={`Cozydict ${info.version}`} />}
       {!updateConfigured && <Note text={t(info.development ? "updatesDevelopment" : "updatesUnconfigured")} />}
+      <UpdateSettings updater={props.updater} label={t} />
       <Button testID="check-updates" variant="secondary" class="self-start" label={t("checkUpdates")}
         disabled={!updateConfigured}
         onPress={() => void props.updater.check(state.language() === "hant" ? "zh-TW" : state.language())} />

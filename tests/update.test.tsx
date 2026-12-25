@@ -65,16 +65,16 @@ test("update reports when the external download page cannot open", async () => {
   await app.waitFor("text:更新失败，请重试。");
 });
 
-test("update preference failure keeps the prompt and existing choice", async () => {
+test("update preference failure keeps the existing choice", async () => {
   const app = await open(fixture, { width: 900, height: 700 });
   await app.press("label:check");
   await app.waitFor("id:update-automatic");
   await app.press("label:reject save");
   await app.press("id:update-automatic");
-  await app.waitFor("text:无法保存更新设置，请重试。");
+  await app.waitFor("text:无法读取或保存更新设置，请重试。");
   expect(app.accessibility("id:update-automatic")?.checked).toBe("false");
   await app.press("label:allow save");
   await app.press("id:update-automatic");
   await app.waitUntil(() => app.accessibility("id:update-automatic")?.checked === "true");
-  expect(app.shows("text:无法保存更新设置，请重试。")).toBe(false);
+  expect(app.shows("text:无法读取或保存更新设置，请重试。")).toBe(false);
 });

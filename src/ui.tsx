@@ -1,7 +1,7 @@
 import { computed, createMotion, Image, reduceMotion, Text, token, View } from "nsh";
 import { Button as BaseButton, Combobox, Switch as BaseSwitch, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
-import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, Clock, Heart, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Volume2, X } from "nsh-icon-lucide";
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, Clock, Heart, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Trash2, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
 import type { SidebarIcon } from "./sidebar-icons";
 import { sidebarIcons } from "./sidebar-icons";
@@ -61,7 +61,8 @@ const glyphs = {
   check: Check,
   chevron: ChevronDown,
   sidebarClose: PanelLeftClose,
-  sidebarOpen: PanelLeftOpen
+  sidebarOpen: PanelLeftOpen,
+  trash: Trash2
 } as const;
 
 type IconName = keyof typeof glyphs;
@@ -327,6 +328,7 @@ export function Rule(props: { class?: string }) {
 export function HistoryRow(props: {
   word: string; detail?: string; selected: boolean; favorite: boolean; favoriteLabel: string;
   disabledFavorite?: boolean; testID?: string; favoriteTestID?: string;
+  removeLabel?: string; removeTestID?: string; onRemove?: () => void;
   onSelect: () => void; onToggleFavorite: () => void;
 }) {
   return <View testID={props.testID ? `${props.testID}-surface` : undefined}
@@ -347,6 +349,8 @@ export function HistoryRow(props: {
           style={{ color: color("muted-foreground"), numberOfLines: 1, textOverflow: "ellipsis" }}>{props.detail}</Text>}
       </View>
     </BaseButton>
+    {props.onRemove && <Button label={props.removeLabel ?? props.word} icon="trash" iconOnly size="sm"
+      variant="plain" testID={props.removeTestID} onPress={props.onRemove} />}
   </View>;
 }
 

@@ -2,6 +2,8 @@ import { mount, signal, Text, View } from "nsh";
 import type { UpdateProgress } from "nsh/updater";
 import { createUpdater } from "../../src/updater";
 import { UpdateOverlay } from "../../src/update-overlay";
+import { UpdateSettings } from "../../src/update-settings";
+import { copy } from "../../src/copy";
 import type { DictionaryState } from "../../src/state";
 import { Button } from "../../src/ui";
 
@@ -40,6 +42,7 @@ function Fixture() {
     <Button label="external only" onPress={() => { canInstall = false; canOpen = false; }} />
     <Text testID="checks">{String(checkCount())}</Text>
     <Text testID="installed">{String(installed())}</Text>
+    <UpdateSettings updater={updater} label={(key) => copy[key].zh} />
     <UpdateOverlay updater={updater} state={state} />
   </View>;
 }

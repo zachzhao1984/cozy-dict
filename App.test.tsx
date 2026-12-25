@@ -209,6 +209,11 @@ test("history list selects an entry after scrolling recycled rows", async () => 
   await app.press("label:software");
   await app.waitFor("text:programs used by a computer");
   expect(app.shows("id:entry-title")).toBe(true);
+  await app.press("id:history-remove-software");
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.length === 40);
+  const remaining = JSON.parse(app.storage()["lexicon.user.v2"]).history;
+  expect(remaining.includes("software")).toBe(false);
+  expect(remaining.includes("sampleword39")).toBe(true);
 });
 
 test("history shows brief rows, selects the first record, and toggles favorites from the list", async () => {
@@ -253,6 +258,35 @@ test("history shows brief rows, selects the first record, and toggles favorites 
   await app.press("id:favorite-word");
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").favorites?.length === 0);
   await app.waitUntil(() => app.accessibility("id:history-favorite-software")!.selected === false);
+});
+
+test("history entries can be removed without affecting favorites", async () => {
+  const app = await open("./App.tsx", { ...desktop, storage: {
+    "lexicon.user.v2": JSON.stringify({ history: ["record", "software", "global"],
+      favorites: [{ id: "w001592", word: "software", query: "software" }], variant: "simplified", interfaceLanguage: "zh", theme: "system" }),
+  } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-history");
+  await app.waitFor("text:3 个词条");
+  await app.press("id:history-row-software");
+  await app.waitFor("text:programs used by a computer");
+  expect(app.layout("id:history-remove-global")!.x).toBeGreaterThan(app.layout("id:history-row-global")!.x);
+  await app.press("id:history-remove-global");
+  await app.waitFor("text:2 个词条");
+  expect(app.accessibility("id:history-row-software")!.selected).toBe(true);
+  await app.press("id:history-remove-software");
+  await app.waitFor("text:written information kept about something");
+  expect(app.accessibility("id:history-row-record")!.selected).toBe(true);
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").history?.join(",") === "record");
+  const saved = app.storage()["lexicon.user.v2"];
+  expect(JSON.parse(saved).favorites[0].word).toBe("software");
+  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": saved } });
+  await reopened.waitFor("text:record");
+  await reopened.press("id:nav-history");
+  expect(reopened.shows("id:history-row-software")).toBe(false);
+  await reopened.press("id:history-remove-record");
+  await reopened.waitFor("text:查过的词会显示在这里。");
+  expect(reopened.shows("id:entry-pane")).toBe(false);
 });
 
 test("favorites shows brief rows, selects the first favorite, and unfavorites from the list", async () => {
@@ -1061,6 +1095,50 @@ test("gives headword descenders room", async () => {
   expect(app.layout("id:entry-title")!.height).toBe(76);
 });
 
+test("automatic updates are configured in About even when no update is available", async () => {
+  let stored = JSON.stringify({ automatic: true, skipped: "1.4.0" });
+  const options = { ...desktop, modules: {
+    ...desktop.modules,
+    "cozydict-native": { ...desktop.modules["cozydict-native"],
+      "UpdatePreferences.load": () => stored,
+      "UpdatePreferences.save": (value: string) => { stored = value; },
+    },
+  } };
+  const app = await open("./App.tsx", options);
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.press("id:settings-tab-about");
+  await app.waitUntil(() => app.accessibility("id:update-automatic")?.checked === "true");
+  await app.press("id:update-automatic");
+  await app.waitUntil(() => JSON.parse(stored).automatic === false);
+  expect(JSON.parse(stored).skipped).toBe("1.4.0");
+  const reopened = await open("./App.tsx", options);
+  await reopened.waitFor("text:record");
+  await reopened.press("id:nav-settings");
+  await reopened.press("id:settings-tab-about");
+  await reopened.waitUntil(() => reopened.enabled("id:update-automatic"));
+  expect(reopened.accessibility("id:update-automatic")?.checked).toBe("false");
+});
+
+test("update settings can retry a failed preference load", async () => {
+  let attempts = 0;
+  const app = await open("./App.tsx", { ...desktop, modules: { ...desktop.modules,
+    "cozydict-native": { ...desktop.modules["cozydict-native"], "UpdatePreferences.load": () => {
+      attempts++;
+      if (attempts === 1) throw new Error("unavailable");
+      return '{"automatic":true}';
+    } },
+  } });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.press("id:settings-tab-about");
+  await app.waitFor("id:update-preferences-retry");
+  expect(app.enabled("id:update-automatic")).toBe(false);
+  await app.press("id:update-preferences-retry");
+  await app.waitUntil(() => app.accessibility("id:update-automatic")?.checked === "true");
+  expect(app.shows("id:update-preferences-retry")).toBe(false);
+});
+
 test("startup and manual update checks share the in-app updater", async () => {
   let checks = 0;
   const app = await open("./App.tsx", { ...desktop, modules: {
@@ -1073,6 +1151,7 @@ test("startup and manual update checks share the in-app updater", async () => {
   } });
   await app.waitFor("text:record");
   await app.waitFor("id:update-download");
+  expect(app.shows("id:update-automatic")).toBe(false);
   expect(checks).toBe(1);
   await app.press("id:update-later");
   await app.press("id:nav-settings");

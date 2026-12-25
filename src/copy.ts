@@ -78,6 +78,7 @@ export const copy = {
 
   historyTitle: { en: "History", zh: "历史", hant: "歷史" },
   historyIntro: { en: "Return to words you've looked up.", zh: "重温最近查过的词。", hant: "重溫最近查過的單字。" },
+  removeHistory: { en: "Remove from history", zh: "从历史中移除", hant: "從歷史記錄中移除" },
   favoritesIntro: { en: "Words you saved for later.", zh: "留住想再看的词。", hant: "留住想再看的單字。" },
   libraryLoading: { en: "Loading your words…", zh: "正在读取词条…", hant: "正在讀取單字…" },
   historyEmpty: { en: "Words you look up appear here.", zh: "查过的词会显示在这里。", hant: "查過的單字會顯示在這裡。" },
@@ -159,6 +160,9 @@ export const copy = {
     hant: "優先使用微軟 Edge 線上語音；無法使用時改用系統語音。",
   },
   appUpdates: { en: "App updates", zh: "应用更新", hant: "應用程式更新" },
+  updatesAutomatic: { en: "Automatically download and install future updates", zh: "以后自动下载并安装更新", hant: "以後自動下載並安裝更新" },
+  updatesPreferencesError: { en: "Could not read or save update preferences. Please try again.", zh: "无法读取或保存更新设置，请重试。", hant: "無法讀取或儲存更新設定，請重試。" },
+  updatesPreferencesRetry: { en: "Retry loading update settings", zh: "重新读取更新设置", hant: "重新讀取更新設定" },
   checkUpdates: { en: "Check for updates", zh: "检查更新", hant: "檢查更新" },
   updatesDevelopment: { en: "Updates are available in packaged releases.", zh: "应用更新仅在正式安装包中可用。", hant: "應用程式更新僅在正式安裝套件中可用。" },
   updatesUnconfigured: { en: "No update source is configured for this app.", zh: "此应用尚未配置更新源。", hant: "此應用程式尚未設定更新來源。" },
