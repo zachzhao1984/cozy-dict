@@ -9,7 +9,7 @@ import { shellInfo } from "nsh/updater";
 import type { Updater } from "./updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
-import { Button, FontPicker, HistoryRow, Icon, IconChoice, Note, Rule, Section, Segment, Segmented, Switch } from "./ui";
+import { Button, FontPicker, HistoryRow, Icon, IconChoice, Note, Rule, Section, Segment, Segmented, Switch, TabBar, TabItem } from "./ui";
 import { EntryView } from "./entry-view";
 import { lookup, translate, type Entry, type Variant } from "./dictionary";
 
@@ -217,6 +217,7 @@ function FontSetting(props: {
 
 function Settings(props: PageProps) {
   const { state, label: t } = props;
+  const tab = signal<"general" | "display" | "about">("general");
   const info = appInfo();
   const families = Fonts.available() ? Fonts.families() : [];
   const updateConfigured = !info.development && shellInfo().version != null;
@@ -284,8 +285,18 @@ function Settings(props: PageProps) {
     const stop = currentWindow().on("focusChange", ({ focused }) => { if (focused) void refreshLogin(); });
     return () => { loginActive = false; stop(); };
   });
-  return <PageBody>
+  return <View class="min-h-0 flex-1">
+    <View class="w-full max-w-3xl gap-5 px-6 pt-8 lg:px-8">
     <PageTitle text={t("settingsTitle")} />
+    <TabBar label={t("settingsTitle")}>
+      {([ { id: "general", name: "settingsGeneral" }, { id: "display", name: "settingsDisplay" }, { id: "about", name: "settingsAbout" } ] as const).map((item) =>
+        <TabItem testID={`settings-tab-${item.id}`} label={t(item.name)} selected={tab() === item.id} onPress={() => tab.set(item.id)}>
+          <Text class="text-sm font-medium group-selected:text-primary" style={{ color: token("foreground") }}>{t(item.name)}</Text>
+        </TabItem>)}
+    </TabBar>
+    </View>
+    <PageBody>
+    {tab() === "general" && <>
     {(platform.os === "macos" || platform.os === "windows" || platform.os === "linux") && <>
       <View class="gap-3">
         <Section text={t("selectionLookup")} />
@@ -324,7 +335,8 @@ function Settings(props: PageProps) {
       </View>
       <Rule />
     </>}
-    {platform.os === "macos" && <>
+    </>}
+    {tab() === "display" && platform.os === "macos" && <>
       <View class="gap-3">
         <Section text={t("sidebarIcon")} />
         <Note text={t("sidebarIconNote")} />
@@ -341,7 +353,7 @@ function Settings(props: PageProps) {
       </View>
       <Rule />
     </>}
-    {desktop && <>
+    {tab() === "general" && desktop && <>
       <View class="gap-2">
         <Switch testID="launch-at-login" label={t("launchAtLogin")} checked={loginEnabled()}
           disabled={info.development || loginBusy() || !loginKnown()} onChange={(enabled) => void setLogin(enabled)} />
@@ -350,6 +362,7 @@ function Settings(props: PageProps) {
       </View>
       <Rule />
     </>}
+    {tab() === "display" && <>
     <View class="gap-3">
       <Section text={t("theme")} />
       <Note text={t("themeNote")} />
@@ -379,6 +392,8 @@ function Settings(props: PageProps) {
         clear={t("fontClear")} noMatch={t("fontNoMatch")} families={families} id="reading-font" />
     </View>
     <Rule />
+    </>}
+    {tab() === "general" && <>
     <View class="gap-3">
       <Section text={t("interfaceLanguage")} />
       <Note text={t("interfaceNote")} />
@@ -421,6 +436,8 @@ function Settings(props: PageProps) {
       </View>
       <Rule />
     </>}
+    </>}
+    {tab() === "about" && <>
     <View class="gap-2">
       <Section text={t("dictionaryData")} />
       <Note text="open-learner-dict v1.1.0 · greypapl · CC BY-SA 4.0" />
@@ -440,7 +457,9 @@ function Settings(props: PageProps) {
         disabled={!updateConfigured}
         onPress={() => void props.updater.check(state.language() === "hant" ? "zh-TW" : state.language())} />
     </View>
-  </PageBody>;
+    </>}
+    </PageBody>
+  </View>;
 }
 
 export function LibraryPage(props: PageProps) {

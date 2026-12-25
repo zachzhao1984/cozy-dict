@@ -191,8 +191,9 @@ export function TabBar(props: { children?: JSX.Element; label: string }) {
 }
 
 /** One tab of a `TabBar`: a numbered label and its part of speech. */
-export function TabItem(props: { label: string; selected: boolean; onPress: () => void; children?: JSX.Element }) {
+export function TabItem(props: { label: string; selected: boolean; onPress: () => void; testID?: string; children?: JSX.Element }) {
   return <Tab
+    testID={props.testID}
     selected={props.selected}
     onPress={props.onPress}
     accessibilityLabel={props.label}

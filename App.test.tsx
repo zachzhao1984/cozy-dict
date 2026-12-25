@@ -39,6 +39,27 @@ test("sidebar toggle remains usable during rapid animated changes", async () => 
   expect(app.shows("id:sidebar")).toBe(false);
 });
 
+test("settings tabs group controls and preserve changes when switching", async () => {
+  const app = await open("./App.tsx", desktop);
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  expect(app.shows("id:selection-on")).toBe(true);
+  expect(app.shows("id:theme-dark")).toBe(false);
+  await app.press("id:settings-tab-display");
+  expect(app.shows("id:selection-on")).toBe(false);
+  await app.press("id:theme-dark");
+  await app.press("id:settings-tab-about");
+  expect(app.shows("id:theme-dark")).toBe(false);
+  await app.waitFor("id:check-updates");
+  await app.press("id:settings-tab-display");
+  expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#131a2bff");
+  await app.press("id:settings-tab-general");
+  await app.press("id:interface-en");
+  await app.waitFor("label:General");
+  await app.waitFor("label:Display");
+  await app.waitFor("label:About");
+});
+
 test("looks up real entries, examples and relations offline", async () => {
   const spoken: string[][] = [];
   const app = await open("./App.tsx", {
@@ -435,6 +456,7 @@ test("mascot animation can be stopped, restored after restart, and turned on aga
   const app = await open("./App.tsx", { ...desktop, clock: {} });
   await app.press("id:nav-settings");
   await app.waitFor("id:walking-cat", { timeout: 10000 });
+  await app.press("id:settings-tab-display");
   expect(app.accessibility("id:mascot-animation")).toMatchObject({ role: "switch", checked: "true" });
   await app.press("id:mascot-animation");
   expect(app.shows("id:walking-cat")).toBe(false);
@@ -445,6 +467,7 @@ test("mascot animation can be stopped, restored after restart, and turned on aga
 
   const reopened = await open("./App.tsx", { ...desktop, clock: {}, storage: app.storage() });
   await reopened.press("id:nav-settings");
+  await reopened.press("id:settings-tab-display");
   await reopened.waitUntil(() => reopened.accessibility("id:mascot-animation")?.checked === "false");
   await reopened.wait(10000);
   expect(reopened.shows("id:walking-cat")).toBe(false);
@@ -459,6 +482,7 @@ test("font preferences apply independently and survive restart", async () => {
   await app.press("id:nav-settings");
   // Typing filters the installed families the picker lists; Return chooses the highlighted match.
   // The chosen family differs by platform, so read it back instead of naming one.
+  await app.press("id:settings-tab-display");
   await app.type("id:interface-font", "a");
   await app.keyboard.press("return");
   const interfaceFont = app.value("id:interface-font") ?? "";
@@ -479,6 +503,7 @@ test("font preferences apply independently and survive restart", async () => {
   expect(reopened.spanStyle("text:record >> nth=0").fontFamily).toBe(interfaceFont);
   expect(reopened.spanStyle("text:written information kept about something").fontFamily).toBe(readingFont);
   await reopened.press("id:nav-settings");
+  await reopened.press("id:settings-tab-display");
   await reopened.press("id:reading-font-clear");
   await reopened.waitUntil(() => JSON.parse(reopened.storage()["lexicon.user.v2"] || "{}").readingFont === "");
   await reopened.press("id:nav-search");
@@ -676,7 +701,7 @@ test("lays out the sense controls, the favorite and the related blocks", async (
   expect(app.layout("id:search-input")!.width).toBeLessThanOrEqual(320);
   expect(app.layout("id:history-back")!.x).toBeGreaterThan(app.layout("id:submit-search")!.x);
   expect(app.layout("id:history-forward")!.x).toBeGreaterThan(app.layout("id:history-back")!.x);
-  expect(app.layout("id:sidebar-brand")!.y).toBeGreaterThanOrEqual(56);
+  expect(app.layout("id:nav-search")!.y).toBeGreaterThanOrEqual(56);
   // The related blocks sit beside the entry, inside the same row.
   expect(related.x).toBeGreaterThan(entry.x + entry.width - 1);
   expect(Math.abs(related.y - entry.y)).toBeLessThan(2);
@@ -719,6 +744,7 @@ test("applies the theme, the interface language and the definition language on t
   await app.press("id:nav-settings");
 
   // Theme: fixed light, fixed dark, then the system's.
+  await app.press("id:settings-tab-display");
   await app.press("id:theme-dark");
   expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#131a2bff");
   await app.press("id:theme-light");
@@ -730,9 +756,11 @@ test("applies the theme, the interface language and the definition language on t
   expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#f0f3fbff");
 
   // Interface language: the labels change, the definitions keep their own language.
+  await app.press("id:settings-tab-general");
   await app.press("id:interface-en");
   await app.waitFor("text:Interface language");
   expect(app.texts()).toContain("Definition and example language");
+  await app.press("id:settings-tab-about");
   expect(app.texts()).toContain("Dictionary data");
   await app.press("id:nav-search");
   await app.waitFor("text:记录, 记载");
@@ -786,6 +814,7 @@ test("offers the Omarchy appearance only on Omarchy and follows its theme via ns
   } } });
   await without.waitFor("text:record");
   await without.press("id:nav-settings");
+  await without.press("id:settings-tab-display");
   expect(without.shows("id:theme-omarchy")).toBe(false);
   await without.press("id:theme-system");
 
@@ -802,6 +831,7 @@ test("offers the Omarchy appearance only on Omarchy and follows its theme via ns
   } });
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
+  await app.press("id:settings-tab-display");
   await app.waitFor("id:theme-omarchy");
   expect(app.texts()).toContain("Omarchy");
   await app.press("id:theme-omarchy");
@@ -823,6 +853,7 @@ test("does not keep the Omarchy appearance when Omarchy is unavailable", async (
   });
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
+  await app.press("id:settings-tab-display");
   expect(app.shows("id:theme-omarchy")).toBe(false);
   expect(app.viewStyle("id:sidebar")!.backgroundColor).toBe("#f0f3fbff");
 });
@@ -832,6 +863,7 @@ test("persists the selected sidebar icon", async () => {
   const app = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": { "DockIcon.set": (icon: string) => { icons.push(icon); } } } });
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
+  await app.press("id:settings-tab-display");
   expect(app.viewStyle("id:sidebar-icon-cozydict")!.backgroundColor).toBe("#e7eeffff");
   await app.press("id:sidebar-icon-gray");
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").sidebarIcon === "gray");
@@ -843,6 +875,7 @@ test("persists the selected sidebar icon", async () => {
   await reopened.waitFor("text:record");
   await reopened.press("id:nav-settings");
   expect(restoredIcons).toEqual(["gray"]);
+  await reopened.press("id:settings-tab-display");
   expect(reopened.viewStyle("id:sidebar-icon-gray")!.backgroundColor).toBe("#e7eeffff");
   expect(reopened.viewStyle("id:sidebar-icon-orange")!.backgroundColor).toBe("#fdfdffff");
   await reopened.press("id:sidebar-icon-cozydict");
@@ -936,6 +969,7 @@ test("closes selection panel on an outside press and does not reopen the same se
   await app.wait(250);
   expect(app.windowIds().includes("selection-lookup")).toBe(true);
   const beforeSettingsChange = stops;
+  await app.press("id:settings-tab-display");
   await app.press("id:theme-dark");
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").theme === "dark");
   expect(stops).toBe(beforeSettingsChange);
@@ -947,6 +981,7 @@ test("closes selection panel on an outside press and does not reopen the same se
   selected = "software";
   await app.waitUntil(() => app.windowIds().includes("selection-lookup"));
   await app.waitFor("text:programs used by a computer");
+  await app.press("id:settings-tab-general");
   await app.press("id:selection-off");
   await app.waitUntil(() => !app.windowIds().includes("selection-lookup"));
 });
@@ -1041,6 +1076,7 @@ test("startup and manual update checks share the in-app updater", async () => {
   expect(checks).toBe(1);
   await app.press("id:update-later");
   await app.press("id:nav-settings");
+  await app.press("id:settings-tab-about");
   await app.press("id:check-updates");
   await app.waitFor("id:update-download");
   expect(checks).toBe(2);
@@ -1081,6 +1117,7 @@ test("explains why updates are unavailable during development", async () => {
   const app = await open("./App.tsx", desktop);
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
+  await app.press("id:settings-tab-about");
   await app.waitFor("text:应用更新仅在正式安装包中可用。");
   expect(app.texts()).toContain("Cozydict 1.11.0");
 });
@@ -1099,8 +1136,10 @@ test("Linux tray offers the desktop menu and keeps its setting across restart", 
   expect(menu[3].checked).toBe(true);
   await app.press("id:nav-settings");
   await app.waitFor("text:需要系统托盘和 gdbus；GNOME 还需要 AppIndicator 扩展。没有托盘时，关闭窗口会退出应用。");
+  await app.press("id:settings-tab-display");
   await app.press("id:mascot-animation");
   await app.waitUntil(() => updates.at(-1)?.menu.filter((item) => item !== false)[3]?.checked === false);
+  await app.press("id:settings-tab-general");
   await app.press("id:interface-en");
   await app.waitUntil(() => updates.at(-1)?.menu.filter((item) => item !== false)[0]?.label === "Open Cozydict");
   expect(updates.at(-1)!.menu.filter((item) => item !== false).map((item) => item.label)).toEqual(["Open Cozydict", "Settings", "Look up selected text", "Cat animation", "Quit"]);
@@ -1187,11 +1226,13 @@ test("all tray menu labels follow the interface language on macOS and Windows", 
     await app.waitUntil(() => updates.at(-1)?.menu[2]?.label === "划词查词");
     await app.press("id:nav-settings");
     expect(updates.at(-1)?.menu[3].checked).toBe(true);
+    await app.press("id:settings-tab-display");
     await app.press("id:mascot-animation");
     await app.waitUntil(() => updates.at(-1)?.menu[3].checked === false);
     await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").mascotAnimation === false);
     await app.press("id:mascot-animation");
     await app.waitUntil(() => updates.at(-1)?.menu[3].checked === true);
+    await app.press("id:settings-tab-general");
     await app.press("id:selection-on");
     await app.waitUntil(() => updates.at(-1)?.menu[2]?.checked === true);
     await app.press("id:interface-en");

@@ -4,9 +4,8 @@ import { shellInfo } from "nsh/updater";
 import { Input } from "nsh/base";
 import { Application, currentWindow, titleBar, Tray } from "nsh/desktop";
 import type { Point, ViewRef } from "nsh/types";
-import catBook from "./assets/cat-book.webp";
+import catBook from "./assets/sidebar-dictionary.webp";
 import catSprites from "./assets/cat-sprites.webp";
-import brand from "./assets/cozydict-brand.webp";
 import menuCat from "./assets/menu-cat.svg";
 import { startSelectionLookup } from "./src/selection-lookup";
 import { sentence } from "./src/copy";
@@ -51,9 +50,6 @@ function Sidebar(props: ScreenProps & { toggle: () => void; walking: () => boole
         </View>
       </View>
       <View class="gap-5 px-3">
-        <View testID="sidebar-brand">
-          <Image src={brand} accessibilityLabel="Cozydict" style={{ width: 152, height: 86, borderRadius: token("radius"), objectFit: "cover" }} />
-        </View>
         <View class="gap-1">
           {navigation.map((item) => <Button testID={`nav-${item.page}`} variant="nav"
             label={t(item.name)} icon={item.icon}
@@ -64,8 +60,8 @@ function Sidebar(props: ScreenProps & { toggle: () => void; walking: () => boole
     <View class="items-center gap-2 px-3">
       <View style={{ width: 160, height: 109, pointerEvents: "none" }}>
         <Image testID="mascot-book" src={catBook} accessible={false} class="absolute bottom-0 left-0"
-          style={{ width: 160, height: 53, objectFit: "contain" }} />
-        <View ref={props.setPerch} testID="mascot-asleep" accessible={false} class="absolute bottom-7 left-2"
+          style={{ width: 160, height: 38, objectFit: "contain" }} />
+        <View ref={props.setPerch} testID="mascot-asleep" accessible={false} class="absolute bottom-5 left-2"
           style={{ width: spriteWidth, height: spriteHeight, overflow: "hidden", visibility: props.walking() ? "hidden" : "visible" }}>
           <CatFrame pose={catPose.sleep} />
         </View>
