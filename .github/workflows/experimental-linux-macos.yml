@@ -61,17 +61,31 @@ jobs:
           mkdir -p "$RUNNER_TEMP/cozydict-experiment"
           # QuickJS's existing GCC-builtin atomics avoid the cross SDK's missing C11 macros.
           export CFLAGS_aarch64_apple_darwin="${CFLAGS_aarch64_apple_darwin:-} -DGCC_BUILTIN_ATOMICS"
-          nsh package --target macos --arch arm64 --sign - --out "$RUNNER_TEMP/cozydict-experiment"
-      - name: Check archive contents and architectures
+          nsh package --target macos --arch arm64 --out "$RUNNER_TEMP/cozydict-experiment"
+      - name: Package and sign experimental DMG
+        id: mac_package
+        uses: ShintoKosei/apple-cross-action/actions/package@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          app-name: Cozydict
+          bundle-id: io.github.zachzhao1984.cozydict
+          app-bundle: ${{ runner.temp }}/cozydict-experiment/Cozydict.app
+          output-dir: ${{ runner.temp }}/cozydict-signed
+          codesign-identity: adhoc
+          build-dmg: 'true'
+          dmg-out: ${{ runner.temp }}/cozydict-experiment/Cozydict-experimental.dmg
+      - name: Check signed app and create update archive
+        env:
+          SIGNED_APP: ${{ steps.mac_package.outputs.app-path }}
         run: |
-          version=$(python -c 'import json; print(json.load(open("nsh.json"))["version"])')
-          archive="$RUNNER_TEMP/cozydict-experiment/Cozydict-$version-macos-aarch64.tar.gz"
-          test -s "$archive"
-          mkdir -p "$RUNNER_TEMP/cozydict-check"
-          tar -xzf "$archive" -C "$RUNNER_TEMP/cozydict-check"
-          python - "$RUNNER_TEMP/cozydict-check" <<'PY'
-          import pathlib, struct, sys
-          root = pathlib.Path(sys.argv[1]) / 'Cozydict.app' / 'Contents'
+          test -n "$SIGNED_APP"
+          test -d "$SIGNED_APP"
+          test "$(basename "$SIGNED_APP")" = Cozydict.app
+          test -s "$RUNNER_TEMP/cozydict-experiment/Cozydict-experimental.dmg"
+          python - "$SIGNED_APP" <<'PY'
+          import pathlib, plistlib, struct, sys
+          root = pathlib.Path(sys.argv[1]) / 'Contents'
+          with (root / 'Info.plist').open('rb') as source:
+              assert plistlib.load(source)['CFBundleIdentifier'] == 'io.github.zachzhao1984.cozydict'
           for path in (root / 'MacOS/Cozydict', root / 'Resources/nsh/assets/assets/cozydict-cli.bin'):
               with path.open('rb') as binary:
                   header = binary.read(8)
@@ -79,21 +93,19 @@ jobs:
               print(f'arm64 Mach-O: {path}')
           assert b'cozydict-native' in (root / 'MacOS/Cozydict').read_bytes(), 'Application runner does not contain the Cozydict native module'
           PY
-      - name: Package experimental DMG
-        uses: ShintoKosei/apple-cross-action/actions/package@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+          version=$(python -c 'import json; print(json.load(open("nsh.json"))["version"])')
+          tar -czf "$RUNNER_TEMP/cozydict-experiment/Cozydict-$version-macos-aarch64.tar.gz" -C "$(dirname "$SIGNED_APP")" Cozydict.app
+      - name: Verify signed app
+        uses: ShintoKosei/apple-cross-action/actions/verify@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
         with:
-          app-name: Cozydict
-          bundle-id: io.github.zachzhao1984.cozydict
-          app-bundle: ${{ runner.temp }}/cozydict-check/Cozydict.app
-          codesign-identity: adhoc
-          build-dmg: 'true'
-          dmg-out: ${{ runner.temp }}/cozydict-experiment/Cozydict-experimental.dmg
-      - name: Verify DMG exists
-        run: test -s "$RUNNER_TEMP/cozydict-experiment/Cozydict-experimental.dmg"
+          path: ${{ steps.mac_package.outputs.app-path }}
+          require-signed: 'true'
       - name: Upload experimental macOS build
         uses: actions/upload-artifact@v7
         with:
           name: cozydict-experimental-macos-arm64
-          path: ${{ runner.temp }}/cozydict-experiment/*
+          path: |
+            ${{ runner.temp }}/cozydict-experiment/*.tar.gz
+            ${{ runner.temp }}/cozydict-experiment/*.dmg
           if-no-files-found: error
           retention-days: 7
