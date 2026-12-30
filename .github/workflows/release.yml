@@ -29,16 +29,6 @@ jobs:
           - name: windows-x86_64
             os: windows-2022
             target: windows
-          - name: macos-arm64
-            os: macos-15
-            target: macos
-            macos_arch: arm64
-            archive_arch: aarch64
-          - name: macos-intel
-            os: macos-15-intel
-            target: macos
-            macos_arch: x86_64
-            archive_arch: x86_64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -82,13 +72,7 @@ jobs:
       - name: Package
         env:
           TARGET: ${{ matrix.target }}
-          MACOS_ARCH: ${{ matrix.macos_arch }}
-        run: |
-          if [ "$TARGET" = macos ]; then
-            nsh package --target macos --arch "$MACOS_ARCH" --sign - --out "$RUNNER_TEMP/package"
-          else
-            nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
-          fi
+        run: nsh package --target "$TARGET" --out "$RUNNER_TEMP/package"
       - name: Verify Linux package architecture
         if: matrix.target == 'linux'
         env:
@@ -112,35 +96,21 @@ jobs:
           mv "$installer" "$RUNNER_TEMP/package/Cozydict-$version-windows-x86_64-setup.exe"
           archive="$RUNNER_TEMP/package/Cozydict-$version-windows-x86_64.zip"
           python -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); names=[n for n in z.namelist() if n.endswith("/nsh/assets/assets/cozydict-cli.bin")]; assert len(names)==1 and z.read(names[0])[:2]==b"MZ", "Missing Windows command-line executable"' "$archive"
-      - name: Verify macOS package architecture
-        if: matrix.target == 'macos'
-        env:
-          MACOS_ARCH: ${{ matrix.macos_arch }}
-          ARCHIVE_ARCH: ${{ matrix.archive_arch }}
-        run: |
-          version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
-          archive="$RUNNER_TEMP/package/Cozydict-$version-macos-$ARCHIVE_ARCH.tar.gz"
-          test -f "$archive"
-          mkdir -p "$RUNNER_TEMP/package-check"
-          tar -xzf "$archive" -C "$RUNNER_TEMP/package-check"
-          actual=$(lipo -archs "$RUNNER_TEMP/package-check/Cozydict.app/Contents/MacOS/Cozydict")
-          echo "Package architecture: $actual (expected $MACOS_ARCH)"
-          test "$actual" = "$MACOS_ARCH"
-          cli_arch=$(lipo -archs "$RUNNER_TEMP/package-check/Cozydict.app/Contents/Resources/nsh/assets/assets/cozydict-cli.bin")
-          test "$cli_arch" = "$MACOS_ARCH"
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.name }}
           path: |
             ${{ runner.temp }}/package/*-linux-*.tar.gz
-            ${{ runner.temp }}/package/*-macos-*.tar.gz
             ${{ runner.temp }}/package/*-windows-*.zip
             ${{ runner.temp }}/package/*-windows-*-setup.exe
           if-no-files-found: error
 
+  macos:
+    uses: ./.github/workflows/macos-cross.yml
+
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: package
+    needs: [package, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -166,6 +136,10 @@ jobs:
           test -s "release/Cozydict-$version-windows-x86_64-setup.exe"
           test -s "release/Cozydict-$version-linux-x86_64.tar.gz"
           test -s "release/Cozydict-$version-linux-aarch64.tar.gz"
+          for arch in aarch64 x86_64; do
+            test -s "release/Cozydict-$version-macos-$arch.tar.gz"
+            test -s "release/Cozydict-$version-macos-$arch.dmg"
+          done
       - name: Test delta manifest generation
         run: python scripts/test-update-manifest.py
       - name: Download previous release archives

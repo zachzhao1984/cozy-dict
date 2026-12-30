@@ -67,8 +67,8 @@ jobs:
       - name: Install macOS icon tools
         run: |
           mkdir -p "$RUNNER_TEMP/apple-icon-tools"
-          ln -s "$GITHUB_WORKSPACE/.github/scripts/experimental-macos-icon.py" "$RUNNER_TEMP/apple-icon-tools/sips"
-          ln -s "$GITHUB_WORKSPACE/.github/scripts/experimental-macos-icon.py" "$RUNNER_TEMP/apple-icon-tools/iconutil"
+          ln -s "$GITHUB_WORKSPACE/.github/scripts/macos-icon-tools.py" "$RUNNER_TEMP/apple-icon-tools/sips"
+          ln -s "$GITHUB_WORKSPACE/.github/scripts/macos-icon-tools.py" "$RUNNER_TEMP/apple-icon-tools/iconutil"
           echo "$RUNNER_TEMP/apple-icon-tools" >> "$GITHUB_PATH"
       - name: Package macOS app with NSH
         env:
@@ -142,7 +142,7 @@ jobs:
     name: Verify macOS ${{ matrix.name }} artifact
     needs: build
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -178,4 +178,16 @@ jobs:
           assert info['CFBundleShortVersionString'] == sys.argv[2]
           PY
           "$app/Contents/Resources/nsh/assets/assets/cozydict-cli.bin" --json software | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["word"] == "software"'
+          "$app/Contents/MacOS/Cozydict" > "$RUNNER_TEMP/cozydict-startup.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          sleep 8
+          if ! kill -0 "$app_pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/cozydict-startup.log"
+            echo "The packaged application exited during startup" >&2
+            exit 1
+          fi
+          kill "$app_pid"
+          wait "$app_pid" || true
+          trap - EXIT
           hdiutil verify "$RUNNER_TEMP/cozydict-artifact/Cozydict-$version-macos-$ARCHIVE_ARCH.dmg"
