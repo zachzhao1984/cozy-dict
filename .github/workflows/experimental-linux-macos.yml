@@ -1,0 +1,91 @@
+name: Experimental Linux-to-macOS build
+
+# The first branch push runs the experiment before workflow_dispatch is available
+# on the default branch. Neither trigger publishes a release.
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiments/linux-macos-cross]
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    name: Cross-build macOS Apple Silicon
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - name: Install Linux build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libclang-dev clang lld llvm
+      - name: Build and test the native Linux CLI
+        run: |
+          bash scripts/build-cli.sh
+          python scripts/test-cli.py
+      - name: Set up Apple cross-compilation
+        uses: ShintoKosei/apple-cross-action/actions/setup@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          accept-apple-sdk-license: 'true'
+          install-nsh: 'true'
+          nsh-version: v0.11.0
+      - name: Check the NSH version
+        run: |
+          nsh --version
+          RESOLVED_NSH_VERSION="$(nsh --version | awk '{print $2}')" python scripts/check-nsh-version.py
+      - name: Restore pinned NSH workspace dependencies
+        run: |
+          python scripts/check-nsh-workspace-lock.py
+          mkdir -p .nsh/rust .nsh/rust-describe
+          cp ci/nsh-workspace.lock .nsh/rust/Cargo.lock
+          cp ci/nsh-workspace.lock .nsh/rust-describe/Cargo.lock
+      - name: Cross-compile the macOS CLI
+        run: |
+          cargo build --manifest-path cli/Cargo.toml --release --locked --target aarch64-apple-darwin
+          file cli/target/aarch64-apple-darwin/release/cozydict
+          cp cli/target/aarch64-apple-darwin/release/cozydict assets/cozydict-cli.bin
+      - name: Package macOS app with NSH
+        run: |
+          mkdir -p "$RUNNER_TEMP/cozydict-experiment"
+          nsh package --target macos --arch arm64 --sign - --out "$RUNNER_TEMP/cozydict-experiment"
+      - name: Check archive contents and architectures
+        run: |
+          version=$(python -c 'import json; print(json.load(open("nsh.json"))["version"])')
+          archive="$RUNNER_TEMP/cozydict-experiment/Cozydict-$version-macos-aarch64.tar.gz"
+          test -s "$archive"
+          mkdir -p "$RUNNER_TEMP/cozydict-check"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/cozydict-check"
+          python - "$RUNNER_TEMP/cozydict-check" <<'PY'
+          import pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1]) / 'Cozydict.app' / 'Contents'
+          for path in (root / 'MacOS/Cozydict', root / 'Resources/nsh/assets/assets/cozydict-cli.bin'):
+              with path.open('rb') as binary:
+                  header = binary.read(8)
+              assert len(header) == 8 and struct.unpack('<II', header) == (0xfeedfacf, 0x0100000c), f'Not an arm64 Mach-O: {path}'
+              print(f'arm64 Mach-O: {path}')
+          assert b'cozydict-native' in (root / 'MacOS/Cozydict').read_bytes(), 'Application runner does not contain the Cozydict native module'
+          PY
+      - name: Package experimental DMG
+        uses: ShintoKosei/apple-cross-action/actions/package@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          app-name: Cozydict
+          bundle-id: io.github.zachzhao1984.cozydict
+          app-bundle: ${{ runner.temp }}/cozydict-check/Cozydict.app
+          codesign-identity: adhoc
+          build-dmg: 'true'
+          dmg-out: ${{ runner.temp }}/cozydict-experiment/Cozydict-experimental.dmg
+      - name: Verify DMG exists
+        run: test -s "$RUNNER_TEMP/cozydict-experiment/Cozydict-experimental.dmg"
+      - name: Upload experimental macOS build
+        uses: actions/upload-artifact@v7
+        with:
+          name: cozydict-experimental-macos-arm64
+          path: ${{ runner.temp }}/cozydict-experiment/*
+          if-no-files-found: error
+          retention-days: 7
