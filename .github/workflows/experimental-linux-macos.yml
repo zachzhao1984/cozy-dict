@@ -64,6 +64,9 @@ jobs:
           nsh package --target macos --arch arm64 --out "$RUNNER_TEMP/cozydict-experiment"
       - name: Package and sign experimental DMG
         id: mac_package
+        env:
+          # The action's default ad-hoc signer emits resource rules macOS rejects.
+          APPLE_CROSS_DISABLE_RUST_CORE: '1'
         uses: ShintoKosei/apple-cross-action/actions/package@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
         with:
           app-name: Cozydict
@@ -109,3 +112,33 @@ jobs:
             ${{ runner.temp }}/cozydict-experiment/*.dmg
           if-no-files-found: error
           retention-days: 7
+
+  verify-on-macos:
+    name: Verify Linux-built artifact on macOS
+    needs: macos-arm64
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: cozydict-experimental-macos-arm64
+          path: ${{ runner.temp }}/cozydict-artifact
+      - name: Verify signature, app identity, CLI, and DMG
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("nsh.json"))["version"])')
+          archive="$RUNNER_TEMP/cozydict-artifact/Cozydict-$version-macos-aarch64.tar.gz"
+          mkdir -p "$RUNNER_TEMP/cozydict-verify"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/cozydict-verify"
+          app="$RUNNER_TEMP/cozydict-verify/Cozydict.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          python3 - "$app" "$version" <<'PY'
+          import pathlib, plistlib, sys
+          with (pathlib.Path(sys.argv[1]) / 'Contents/Info.plist').open('rb') as source:
+              info = plistlib.load(source)
+          assert info['CFBundleIdentifier'] == 'io.github.zachzhao1984.cozydict'
+          assert info['CFBundleName'] == 'Cozydict'
+          assert info['CFBundleShortVersionString'] == sys.argv[2]
+          PY
+          "$app/Contents/Resources/nsh/assets/assets/cozydict-cli.bin" --json software | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["word"] == "software"'
+          hdiutil verify "$RUNNER_TEMP/cozydict-artifact/Cozydict-experimental.dmg"
