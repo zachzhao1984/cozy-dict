@@ -2,9 +2,9 @@ import { expect, open, test } from "nsh/test";
 
 const fixture = "./fixtures/update.tsx";
 
-test("native update preferences report a missing data directory", async () => {
+test("native update preferences persist in the app data directory", async () => {
   const app = await open("./fixtures/native-update.tsx");
-  await app.waitFor("text:error: Error: Application data directory unavailable");
+  await app.waitFor('text:{"automatic":true,"skipped":"1.2.3"}');
 });
 
 test("update ring follows download progress and installs on quit", async () => {

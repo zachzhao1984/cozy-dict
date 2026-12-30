@@ -48,7 +48,7 @@ jobs:
         with:
           accept-apple-sdk-license: 'true'
           install-nsh: 'true'
-          nsh-version: v0.11.0
+          nsh-version: v0.12.0
       - name: Check NSH and restore pinned workspace dependencies
         run: |
           nsh --version

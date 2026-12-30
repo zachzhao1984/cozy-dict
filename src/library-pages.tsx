@@ -1,9 +1,8 @@
-import { CommandLine, Selection } from "cozydict-native";
+import { CommandLine, Fonts, Selection } from "cozydict-native";
 import cliAsset from "../assets/cozydict-cli.bin?url";
 import { appInfo, computed, createMotion, effect, linkedSignal, List, openUrl, platform, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { Input } from "nsh/base";
 import { Application, currentWindow } from "nsh/desktop";
-import { Fonts } from "nsh-fonts";
 import { sentence } from "./copy";
 import { shellInfo } from "nsh/updater";
 import type { Updater } from "./updater";

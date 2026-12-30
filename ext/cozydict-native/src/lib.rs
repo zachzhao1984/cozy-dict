@@ -7,7 +7,20 @@ mod speech;
 
 #[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>().module::<CommandLine>();
+    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>().module::<CommandLine>().module::<Fonts>();
+}
+
+/// Enumerates installed font families using nsh-fonts without its older NSH binding.
+#[module]
+pub struct Fonts;
+
+#[module]
+impl Fonts {
+    /// Reports whether the platform supports installed font enumeration.
+    pub fn available() -> bool { nsh_fonts::available() }
+
+    /// Lists installed font family names.
+    pub fn families() -> Vec<String> { nsh_fonts::families() }
 }
 
 /// Installs the command bundled with this desktop app for the current user.
