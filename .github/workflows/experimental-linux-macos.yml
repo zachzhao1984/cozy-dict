@@ -24,7 +24,7 @@ jobs:
         with:
           targets: aarch64-apple-darwin
       - name: Install Linux build dependencies
-        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libclang-dev clang lld llvm
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libclang-dev clang lld llvm python3-pil
       - name: Build and test the native Linux CLI
         run: |
           bash scripts/build-cli.sh
@@ -50,6 +50,12 @@ jobs:
           cargo build --manifest-path cli/Cargo.toml --release --locked --target aarch64-apple-darwin
           file cli/target/aarch64-apple-darwin/release/cozydict
           cp cli/target/aarch64-apple-darwin/release/cozydict assets/cozydict-cli.bin
+      - name: Install experimental macOS icon tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/apple-icon-tools"
+          ln -s "$GITHUB_WORKSPACE/.github/scripts/experimental-macos-icon.py" "$RUNNER_TEMP/apple-icon-tools/sips"
+          ln -s "$GITHUB_WORKSPACE/.github/scripts/experimental-macos-icon.py" "$RUNNER_TEMP/apple-icon-tools/iconutil"
+          echo "$RUNNER_TEMP/apple-icon-tools" >> "$GITHUB_PATH"
       - name: Package macOS app with NSH
         run: |
           mkdir -p "$RUNNER_TEMP/cozydict-experiment"
