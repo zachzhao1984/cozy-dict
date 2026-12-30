@@ -53,6 +53,8 @@ jobs:
       - name: Package macOS app with NSH
         run: |
           mkdir -p "$RUNNER_TEMP/cozydict-experiment"
+          # QuickJS's existing GCC-builtin atomics avoid the cross SDK's missing C11 macros.
+          export CFLAGS_aarch64_apple_darwin="${CFLAGS_aarch64_apple_darwin:-} -DGCC_BUILTIN_ATOMICS"
           nsh package --target macos --arch arm64 --sign - --out "$RUNNER_TEMP/cozydict-experiment"
       - name: Check archive contents and architectures
         run: |
