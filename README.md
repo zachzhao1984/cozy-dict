@@ -111,7 +111,7 @@ nsh package --target windows
 nsh package --target linux
 ```
 
-本地桌面包通常在对应系统上构建。正式发布的 macOS 包在 Linux 上交叉编译，并在对应架构的 macOS runner 上验证；Windows 安装程序由 Inno Setup 编译，Linux 构建依赖 GTK 和 WebKitGTK 开发包。系统发音分别使用 macOS `AVSpeechSynthesizer`、Windows `System.Speech` 或 Linux eSpeak。
+本地桌面包通常在对应系统上构建。正式发布的 macOS 包在 Linux 上交叉编译并检查签名和架构；Windows 安装程序由 Inno Setup 编译，Linux 构建依赖 GTK 和 WebKitGTK 开发包。系统发音分别使用 macOS `AVSpeechSynthesizer`、Windows `System.Speech` 或 Linux eSpeak。
 
 ## 更新与发布
 
@@ -119,7 +119,7 @@ nsh package --target linux
 
 macOS 发布包继续使用 ad-hoc 签名，并保持应用名称 `Cozydict` 和 Bundle ID `io.github.zachzhao1984.cozydict` 不变。用户安装到固定位置后，更新仍可能要求重新授予辅助功能权限。
 
-发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 构建 Linux x86-64、Linux ARM64 和 Windows 包，并在 Linux 上交叉编译 macOS Apple 芯片和 Intel 包；macOS 包通过对应架构的 macOS 签名、启动、CLI 和 DMG 验证后才参与发布。发布时下载上一正式版的对应平台包，使用 NSH 生成差量补丁和 `latest.json`，并同时发布完整包与补丁。匹配上一版本且安装内容未被修改的客户端可下载差量包；没有合适补丁或补丁不可用时回退到完整包。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
+发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 构建 Linux x86-64、Linux ARM64 和 Windows 包，并在 Linux 上交叉编译 macOS Apple 芯片和 Intel 包，检查签名、应用标识和可执行文件架构。发布时下载上一正式版的对应平台包，使用 NSH 生成差量补丁和 `latest.json`，并同时发布完整包与补丁。匹配上一版本且安装内容未被修改的客户端可下载差量包；没有合适补丁或补丁不可用时回退到完整包。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
 
 ## 词典数据
 
