@@ -85,7 +85,7 @@ function SpeechChip(props: DetailProps & { accent: Accent; ipa?: string | null }
     icon="sound"
     variant="chip"
     label={state.speaking() === props.accent ? t("playing") : caption()}
-    disabled={state.speaking() !== null}
+    disabled={state.speaking() !== null || state.exampleSpeaking() !== null}
     onPress={() => void state.speak(props.entry.word, props.accent)}
   />;
 }
@@ -180,13 +180,18 @@ function SensePanel(props: DetailProps & { sense: Sense; number: number }) {
     </View>
     {props.sense.examples.length > 0 && <View class="gap-2">
       <FieldLabel text={t("examples")} />
-      {props.sense.examples.map((example) => <Surface tone="wash" class="flex-row items-start gap-3 px-4 py-3.5">
+      {props.sense.examples.map((example, index) => <Surface tone="wash" class="flex-row items-start gap-3 px-4 py-3.5">
         <Text class="text-4xl font-bold leading-9" style={{ color: token("primary"), fontFamily: token("font-quote") || "Georgia" }}>“</Text>
         <View class="min-w-0 flex-1 gap-0.5">
           <Sentence text={example.en} word={props.entry.word} font={state.data().readingFont} />
           {translate(example, state.variant()) &&
             <Text class="text-sm leading-6" style={{ color: token("muted-foreground"), fontFamily: state.data().readingFont || "system-ui" }}>{translate(example, state.variant())}</Text>}
+          {state.exampleSpeechError() === example.en && <Note warning text={t("exampleSpeechError")} />}
         </View>
+        <Button testID={`speak-example-${props.number}-${index}`} icon="sound" iconOnly variant="plain" size="sm"
+          label={`${state.exampleSpeaking() === example.en ? t("playing") : t("playExample")}: ${example.en}`}
+          disabled={state.speaking() !== null || state.exampleSpeaking() !== null}
+          onPress={() => void state.speakExample(example.en)} />
       </Surface>)}
     </View>}
     {(props.sense.synonyms.length > 0 || props.sense.antonyms.length > 0) &&

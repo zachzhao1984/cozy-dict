@@ -1,0 +1,6 @@
+Kanti Tiny, from https://github.com/kantiai/kanti-tts
+Revision: c0eedb5acefda55e4add2689ca5017b208b8fcec
+
+Only the desktop engine source, generated weights, and required headers are vendored.
+kt.c has a portability change for MSVC alignment declarations. License files
+are in ../../assets/licenses/kanti/ and are bundled with the application.

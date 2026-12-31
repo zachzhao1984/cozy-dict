@@ -48,6 +48,8 @@ export const copy = {
   favorited: { en: "Favorited", zh: "已收藏", hant: "已收藏" },
   playing: { en: "Playing…", zh: "播放中", hant: "播放中" },
   pronounce: { en: "Pronounce", zh: "发音", hant: "發音" },
+  playExample: { en: "Play example", zh: "播放例句", hant: "播放例句" },
+  exampleSpeechError: { en: "Could not play this example. Please try again.", zh: "例句播放失败，请重试。", hant: "例句播放失敗，請重試。" },
   us: { en: "US", zh: "美", hant: "美" },
   uk: { en: "UK", zh: "英", hant: "英" },
   speechError: {

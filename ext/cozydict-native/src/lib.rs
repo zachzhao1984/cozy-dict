@@ -2,12 +2,13 @@ use nsh_core::prelude::*;
 
 mod cli_install;
 mod dictionary;
+mod kanti;
 mod selection;
 mod speech;
 
 #[native_module("cozydict-native")]
 fn native(registry: &mut Registry) {
-    registry.module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>().module::<CommandLine>().module::<Fonts>();
+    registry.assets(assets!()).module::<Dictionary>().module::<Speech>().module::<DockIcon>().module::<Selection>().module::<DesktopSupport>().module::<UpdatePreferences>().module::<CommandLine>().module::<Fonts>();
 }
 
 /// Enumerates installed font families using nsh-fonts without its older NSH binding.
@@ -314,6 +315,13 @@ impl Speech {
     /// Synthesizes an English pronunciation as MP3 audio.
     pub async fn synthesize(text: String, accent: String) -> Result<Vec<u8>, String> {
         blocking(move || speech::synthesize_online(&text, &accent))
+            .await
+            .map_err(|error| error.to_string())?
+    }
+
+    /// Synthesizes an example sentence offline as 24 kHz mono WAV audio.
+    pub async fn synthesize_example(text: String) -> Result<Vec<u8>, String> {
+        blocking(move || kanti::synthesize(&text))
             .await
             .map_err(|error| error.to_string())?
     }

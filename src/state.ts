@@ -3,7 +3,7 @@ import { batch, computed, setColorScheme, setTheme, signal } from "nsh";
 import { Omarchy as OmarchyTheme } from "nsh-omarchy";
 import baseTheme from "../theme.json";
 import { text, type InterfaceLanguage, type TextKey } from "./copy";
-import { containsHan, lookup, normalize, pronounce, reverseLookup, search, type Accent, type Entry, type RelatedEntry, type Variant } from "./dictionary";
+import { containsHan, lookup, normalize, pronounce, pronounceExample, reverseLookup, search, type Accent, type Entry, type RelatedEntry, type Variant } from "./dictionary";
 import { defaults, readUserData, saveUserData, toggleSavedEntry, type Appearance, type SelectionModifier, type UserData } from "./user-data";
 import type { SidebarIcon } from "./sidebar-icons";
 
@@ -31,6 +31,8 @@ export function createDictionaryState() {
   const omarchyAvailable = signal(false);
   const speaking = signal<Accent | null>(null);
   const speechError = signal(false);
+  const exampleSpeaking = signal<string | null>(null);
+  const exampleSpeechError = signal<string | null>(null);
   const entry = computed(() => entries()[selected()] ?? null);
   const variant = computed(() => data().variant);
   const language = computed(() => data().interfaceLanguage);
@@ -145,6 +147,7 @@ export function createDictionaryState() {
       loading.set(true);
       failed.set(false);
       speechError.set(false);
+      exampleSpeechError.set(null);
     });
     try {
       const matches = reverse ? [] : await lookup(key);
@@ -189,6 +192,7 @@ export function createDictionaryState() {
       selected.set(index);
       selectedPart.set(0);
       speechError.set(false);
+      exampleSpeechError.set(null);
       const current = visits()[visitIndex()];
       const nextEntry = entries()[index];
       if (updateVisit && current && nextEntry) {
@@ -236,7 +240,7 @@ export function createDictionaryState() {
   }
 
   async function speak(text: string, accent: Accent) {
-    if (speaking()) return;
+    if (speaking() || exampleSpeaking()) return;
     const version = lookupVersion;
     batch(() => {
       speechError.set(false);
@@ -252,13 +256,30 @@ export function createDictionaryState() {
     }
   }
 
+  async function speakExample(text: string) {
+    if (speaking() || exampleSpeaking()) return;
+    const version = lookupVersion;
+    batch(() => {
+      exampleSpeechError.set(null);
+      exampleSpeaking.set(text);
+    });
+    try {
+      await pronounceExample(text);
+    } catch (error) {
+      console.warn("Unable to play example", error);
+      if (version === lookupVersion) exampleSpeechError.set(text);
+    } finally {
+      exampleSpeaking.set(null);
+    }
+  }
+
   void openWord("record", undefined, true);
 
   return {
     page, navigate, input, changeInput, clearSuggestions, suggestions, openWord,
     canGoBack, canGoForward, goBack: () => moveVisit(-1), goForward: () => moveVisit(1),
     term, entries, reverseResults, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
-    speaking, speechError, speak, toggleFavorite, toggleFavoriteEntry, removeFavorite, language, label, theme, omarchyAvailable,
+    speaking, speechError, speak, exampleSpeaking, exampleSpeechError, speakExample, toggleFavorite, toggleFavoriteEntry, removeFavorite, language, label, theme, omarchyAvailable,
     setInterfaceFont: (font: string) => void changeData((current) => {
       const interfaceFont = font.trim();
       return { ...current, interfaceFont };

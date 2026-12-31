@@ -36,7 +36,7 @@
 | Linux · x86-64 | `linux-x86_64.tar.gz` |
 | Linux · ARM64 | `linux-aarch64.tar.gz` |
 
-macOS 包尚未经过 Apple 公证，Windows 安装程序和应用尚未签名，系统可能提示或阻止打开。Linux 离线发音需要预先安装 eSpeak NG 或 eSpeak。
+macOS 包尚未经过 Apple 公证，Windows 安装程序和应用尚未签名，系统可能提示或阻止打开。Linux 单词离线发音需要预先安装 eSpeak NG 或 eSpeak；例句发音无需额外安装。
 
 ### 脚本安装
 
@@ -79,7 +79,7 @@ Windows 会打开卸载向导；使用 ZIP 便携包时，请手动删除解压�
 ## 功能
 
 - **查得清楚** — 词性、音标、中英释义和双语例句集中呈现；词形变化、词族及关联词按词库内容显示。
-- **听见区别** — 美音、英音优先使用 Microsoft Edge 在线语音；联网或在线播放不可用时回退到系统语音。在线发音会将请求的词句发送给微软；离线语音取决于设备已安装的声音。
+- **听见区别** — 单词美音、英音优先使用 Microsoft Edge 在线语音；联网或在线播放不可用时回退到系统语音。在线单词发音会将文字发送给微软；系统语音取决于设备已安装的声音。例句使用内置的 Kanti Tiny 在本机离线合成，不区分英音和美音。
 - **随时回看** — 历史和收藏保存在本机，方便重温。
 - **命令行查词** — 在设置中安装 `cozydict` 后，可在终端运行 `cozydict software`、`cozydict "人工智能"`，或用 `cozydict --json software` 输出 JSON。命令离线运行，终端中自动显示颜色；管道、重定向、JSON 和设置 `NO_COLOR` 时输出纯文本。macOS / Linux 安装到 `~/.local/bin/cozydict`，Windows 安装到 `%LOCALAPPDATA%\Programs\Cozydict\bin\cozydict.exe`。若终端找不到命令，请将该目录加入用户 PATH 后重新打开终端。安装不会覆盖其他同名文件；应用更新后可再次点击安装以更新命令。
 - **留在托盘** — Linux 系统托盘提供打开、设置、猫咪动画和退出菜单；需要 `gdbus` 和支持 StatusNotifier 的桌面面板，GNOME 需要 AppIndicator 扩展。
@@ -125,6 +125,8 @@ macOS 发布包继续使用 ad-hoc 签名，并保持应用名称 `Cozydict` 和
 ## 词典数据
 
 Cozydict 随应用分发 greypapl 的 [open-learner-dict v1.1.0 官方 SQLite 原包](https://github.com/greypapl/open-learner-dict/releases/tag/v1.1.0)，数据许可为 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原包及上游署名文件位于 [`ext/cozydict-native/data/`](ext/cozydict-native/data/)。
+
+英文例句语音使用 [Kanti Tiny](https://github.com/kantiai/kanti-tts)，代码和语音权重采用 Apache-2.0；其发音词典基于 CMU Pronouncing Dictionary。许可和署名文件随应用分发，源码位于 [`ext/cozydict-native/assets/licenses/kanti/`](ext/cozydict-native/assets/licenses/kanti/)。
 
 <details>
 <summary>校验与恢复词库</summary>

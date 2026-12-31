@@ -1,5 +1,5 @@
 import { Dictionary, Speech } from "cozydict-native";
-import { Sound, network } from "nsh";
+import { AudioPlayer, Sound, network } from "nsh";
 
 export type Variant = "simplified" | "traditional";
 export type Accent = "en-US" | "en-GB";
@@ -71,6 +71,24 @@ export async function reverseLookup(text: string): Promise<RelatedEntry[]> {
 
 export function translate(value: Translation, variant: Variant): string | null {
   return variant === "traditional" ? value.zhHant || value.zh : value.zh || value.zhHant;
+}
+
+export async function pronounceExample(text: string): Promise<void> {
+  const audio = await Speech.synthesizeExample(text);
+  const url = URL.createObjectURL(new Blob([audio], { type: "audio/wav" }));
+  let player: AudioPlayer | undefined;
+  try {
+    player = new AudioPlayer(url);
+    const current = player;
+    await new Promise<void>((resolve, reject) => {
+      current.on("end", resolve);
+      current.on("error", (error) => reject(new Error(error.message)));
+      void current.play().catch(reject);
+    });
+  } finally {
+    player?.dispose();
+    URL.revokeObjectURL(url);
+  }
 }
 
 export async function pronounce(word: string, accent: Accent): Promise<void> {

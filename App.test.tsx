@@ -90,6 +90,48 @@ test("looks up real entries, examples and relations offline", async () => {
   expect(app.value("id:search-input")).toBe("hardware");
 });
 
+test("plays an example offline with Kanti and keeps word pronunciation separate", async () => {
+  const spoken: string[][] = [];
+  const app = await open("./App.tsx", {
+    ...desktop,
+    modules: { "cozydict-native": { "DockIcon.set": () => {}, "Speech.speak": (word: string, accent: string) => { spoken.push([word, accent]); } } },
+  });
+  await app.setNetworkState({ kind: "none" });
+  await app.waitFor("text:record");
+  await app.type("id:search-input", "software");
+  await app.submit("id:search-input");
+  await app.waitFor("text:programs used by a computer");
+  await app.press("id:speak-example-1-0");
+  await app.waitUntil(() => app.audio().some((call) => call.command === "open"));
+  expect(app.accessibility("id:speak-example-1-0")!.disabled).toBe(true);
+  expect(app.accessibility("id:speak-en-US")!.disabled).toBe(true);
+  expect(spoken).toEqual([]);
+  expect(app.requests()).toEqual([]);
+  await app.endAudio();
+  await app.waitUntil(() => !app.accessibility("id:speak-example-1-0")!.disabled);
+  await app.press("id:speak-en-US");
+  expect(spoken).toEqual([["software", "en-US"]]);
+});
+
+test("shows an example speech failure and permits retry", async () => {
+  let calls = 0;
+  const app = await open("./App.tsx", {
+    ...desktop,
+    modules: { "cozydict-native": {
+      "DockIcon.set": () => {},
+      "Speech.synthesizeExample": () => { calls++; throw new Error("synthesis failed"); },
+    } },
+  });
+  await app.waitFor("text:record");
+  await app.type("id:search-input", "software");
+  await app.submit("id:search-input");
+  await app.waitFor("text:programs used by a computer");
+  await app.press("id:speak-example-1-0");
+  await app.waitFor("text:例句播放失败，请重试。");
+  await app.press("id:speak-example-1-0");
+  await app.waitUntil(() => calls === 2);
+});
+
 test("reverse lookup finds ranked English words and phrases offline in both Chinese scripts", async () => {
   const app = await open("./App.tsx", desktop);
   await app.setNetworkState({ kind: "none" });
