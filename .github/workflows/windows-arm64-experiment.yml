@@ -1,0 +1,63 @@
+name: Windows ARM64 experiment
+on:
+  push:
+    branches: [experiments/windows-arm64]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable-aarch64-pc-windows-msvc
+      - name: Verify Windows ARM64 Rust host
+        run: |
+          rustc -vV | grep -Fx 'host: aarch64-pc-windows-msvc'
+      - name: Install NSH 0.12.0
+        id: nsh
+        uses: native-shell/setup-nsh@v1
+        with:
+          version: 0.12.0
+      - name: Verify NSH version
+        env:
+          RESOLVED_NSH_VERSION: ${{ steps.nsh.outputs.version }}
+        run: python scripts/check-nsh-version.py
+      - name: Restore pinned NSH workspace dependencies
+        run: |
+          python scripts/check-nsh-workspace-lock.py
+          mkdir -p .nsh/rust .nsh/rust-describe
+          cp ci/nsh-workspace.lock .nsh/rust/Cargo.lock
+          cp ci/nsh-workspace.lock .nsh/rust-describe/Cargo.lock
+      - name: Build offline command-line tool
+        run: |
+          bash scripts/build-cli.sh
+          python scripts/test-cli.py
+      - name: Check and test
+        run: |
+          nsh check
+          nsh build
+          nsh test
+      - name: Package Windows ARM64
+        run: nsh package --target windows --out "$RUNNER_TEMP/package"
+      - name: Verify and name Windows installer
+        run: |
+          version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
+          python scripts/check-windows-package.py "$RUNNER_TEMP/package" "$version" aarch64
+          mv "$RUNNER_TEMP/package/Cozydict-setup.exe" "$RUNNER_TEMP/package/Cozydict-$version-windows-aarch64-setup.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-windows-arm64-experiment
+          path: |
+            ${{ runner.temp }}/package/*-windows-aarch64.zip
+            ${{ runner.temp }}/package/*-windows-aarch64-setup.exe
+          if-no-files-found: error
+          retention-days: 7
