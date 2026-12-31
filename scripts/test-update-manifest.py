@@ -23,7 +23,7 @@ class UpdateManifestTest(unittest.TestCase):
             release.mkdir()
             previous.mkdir()
             payload = random.Random(42).randbytes(100_000)
-            platforms = ("linux-x86_64", "linux-aarch64", "macos-aarch64", "macos-x86_64", "windows-x86_64")
+            platforms = ("linux-x86_64", "linux-aarch64", "macos-aarch64", "macos-x86_64", "windows-x86_64", "windows-aarch64")
 
             def archive(directory, version, platform):
                 is_windows = platform.startswith("windows")
@@ -41,7 +41,7 @@ class UpdateManifestTest(unittest.TestCase):
 
             for platform in platforms:
                 archive(release, VERSION, platform)
-                if platform != "linux-aarch64":
+                if platform not in ("linux-aarch64", "windows-aarch64"):
                     archive(previous, "1.0.0", platform)
 
             def generate():
@@ -53,7 +53,7 @@ class UpdateManifestTest(unittest.TestCase):
             for platform, asset in manifest["platforms"].items():
                 self.assertTrue(asset["url"].startswith(BASE_URL + "/"))
                 deltas = asset.get("deltas", [])
-                if platform == "linux-aarch64":
+                if platform in ("linux-aarch64", "windows-aarch64"):
                     self.assertEqual(deltas, [])
                 else:
                     self.assertEqual(len(deltas), 1)
@@ -61,6 +61,13 @@ class UpdateManifestTest(unittest.TestCase):
                     self.assertTrue(deltas[0]["url"].startswith(BASE_URL + "/"))
                     self.assertTrue((release / deltas[0]["url"].rsplit("/", 1)[-1]).is_file())
                     self.assertLess(deltas[0]["size"], asset["size"])
+
+            archive(previous, "1.0.0", "windows-aarch64")
+            manifest = generate()
+            arm_delta = manifest["platforms"]["windows-aarch64"]["deltas"]
+            self.assertEqual(len(arm_delta), 1)
+            self.assertEqual(arm_delta[0]["from"], "1.0.0")
+            self.assertTrue((release / arm_delta[0]["url"].rsplit("/", 1)[-1]).is_file())
 
             for file in previous.iterdir():
                 file.unlink()

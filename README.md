@@ -32,6 +32,7 @@
 | macOS · Apple 芯片 | `macos-aarch64.dmg` 或 `macos-aarch64.tar.gz` |
 | macOS · Intel | `macos-x86_64.dmg` 或 `macos-x86_64.tar.gz` |
 | Windows · x86-64 | `windows-x86_64-setup.exe` 安装程序；也可选择 ZIP 便携包 |
+| Windows · ARM64 | `windows-aarch64-setup.exe` 安装程序；也可选择 ZIP 便携包 |
 | Linux · x86-64 | `linux-x86_64.tar.gz` |
 | Linux · ARM64 | `linux-aarch64.tar.gz` |
 
@@ -49,13 +50,13 @@ curl -fsSL https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts
 
 脚本安装到 `~/.local/opt/Cozydict`，并在应用菜单中创建启动项，无需管理员权限。需要系统提供 GTK 4；离线系统语音另需 eSpeak。若安装目录或同名启动项已存在，脚本会停止，避免覆盖现有文件。安装后的应用可自行检查更新。
 
-**Windows · x86-64**（PowerShell 5.1 或更新版本）：
+**Windows · x86-64 / ARM64**（PowerShell 5.1 或更新版本）：
 
 ```powershell
 irm https://raw.githubusercontent.com/zachzhao1984/cozy-dict/main/scripts/install-windows.ps1 | iex
 ```
 
-Windows 脚本启动安装向导，由用户完成安装。安装程序未签名，Windows 可能显示安全提示。
+Windows 脚本启动安装向导，由用户完成安装。ARM64 设备优先使用原生安装包；如果最新版本尚无该包，则使用 x86-64 包。安装程序未签名，Windows 可能显示安全提示。
 
 ### 脚本卸载
 
@@ -119,7 +120,7 @@ nsh package --target linux
 
 macOS 发布包继续使用 ad-hoc 签名，并保持应用名称 `Cozydict` 和 Bundle ID `io.github.zachzhao1984.cozydict` 不变。用户安装到固定位置后，更新仍可能要求重新授予辅助功能权限。
 
-发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 构建 Linux x86-64、Linux ARM64 和 Windows 包，并在 Linux 上交叉编译 macOS Apple 芯片和 Intel 包，检查签名、应用标识和可执行文件架构。发布时下载上一正式版的对应平台包，使用 NSH 生成差量补丁和 `latest.json`，并同时发布完整包与补丁。匹配上一版本且安装内容未被修改的客户端可下载差量包；没有合适补丁或补丁不可用时回退到完整包。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
+发布时递增 `nsh.json` 的 `version` 和 `build`，推送与版本号一致的标签（例如 `v1.0.0`）。GitHub Actions 构建 Linux 和 Windows 的 x86-64、ARM64 包，并在 Linux 上交叉编译 macOS Apple 芯片和 Intel 包，检查签名、应用标识和可执行文件架构。发布时下载上一正式版的对应平台包，使用 NSH 生成差量补丁和 `latest.json`，并同时发布完整包与补丁。匹配上一版本且安装内容未被修改的客户端可下载差量包；没有合适补丁或补丁不可用时回退到完整包。更新清单目前依靠 GitHub 发布权限保护，尚未配置独立签名密钥。
 
 ## 词典数据
 

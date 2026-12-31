@@ -29,6 +29,11 @@ jobs:
           - name: windows-x86_64
             os: windows-2022
             target: windows
+            archive_arch: x86_64
+          - name: windows-arm64
+            os: windows-11-arm
+            target: windows
+            archive_arch: aarch64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -36,6 +41,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ matrix.name == 'windows-arm64' && 'stable-aarch64-pc-windows-msvc' || 'stable' }}
+      - name: Verify Windows ARM64 Rust host
+        if: matrix.name == 'windows-arm64'
+        run: |
+          rustc -vV | grep -Fx 'host: aarch64-pc-windows-msvc'
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libclang-dev
@@ -88,14 +99,12 @@ jobs:
           done
       - name: Verify and name Windows installer
         if: matrix.target == 'windows'
+        env:
+          ARCHIVE_ARCH: ${{ matrix.archive_arch }}
         run: |
           version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
-          installer="$RUNNER_TEMP/package/Cozydict-setup.exe"
-          test -s "$installer"
-          python -c 'import sys; f=open(sys.argv[1], "rb"); assert f.read(2) == b"MZ", "Installer is not a Windows executable"' "$installer"
-          mv "$installer" "$RUNNER_TEMP/package/Cozydict-$version-windows-x86_64-setup.exe"
-          archive="$RUNNER_TEMP/package/Cozydict-$version-windows-x86_64.zip"
-          python -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); names=[n for n in z.namelist() if n.endswith("/nsh/assets/assets/cozydict-cli.bin")]; assert len(names)==1 and z.read(names[0])[:2]==b"MZ", "Missing Windows command-line executable"' "$archive"
+          python scripts/check-windows-package.py "$RUNNER_TEMP/package" "$version" "$ARCHIVE_ARCH"
+          mv "$RUNNER_TEMP/package/Cozydict-setup.exe" "$RUNNER_TEMP/package/Cozydict-$version-windows-$ARCHIVE_ARCH-setup.exe"
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.name }}
@@ -133,7 +142,10 @@ jobs:
       - name: Verify release packages
         run: |
           version=$(python -c 'import json; print(json.load(open("nsh.json", encoding="utf-8"))["version"])')
-          test -s "release/Cozydict-$version-windows-x86_64-setup.exe"
+          for arch in aarch64 x86_64; do
+            test -s "release/Cozydict-$version-windows-$arch-setup.exe"
+            test -s "release/Cozydict-$version-windows-$arch.zip"
+          done
           test -s "release/Cozydict-$version-linux-x86_64.tar.gz"
           test -s "release/Cozydict-$version-linux-aarch64.tar.gz"
           for arch in aarch64 x86_64; do
