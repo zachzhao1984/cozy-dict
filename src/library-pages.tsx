@@ -8,7 +8,7 @@ import { shellInfo } from "nsh/updater";
 import type { Updater } from "./updater";
 import type { JSX } from "nsh/jsx-runtime";
 import type { DictionaryState, Label } from "./state";
-import { Button, FontPicker, HistoryRow, Icon, IconChoice, Note, Rule, Section, Segment, Segmented, Switch, TabBar, TabItem } from "./ui";
+import { Button, FontPicker, HistoryRow, Icon, IconChoice, Note, Rule, Section, Segment, Segmented, Slider, Switch, TabBar, TabItem } from "./ui";
 import { EntryView } from "./entry-view";
 import { UpdateSettings } from "./update-settings";
 import { lookup, translate, type Entry, type Variant } from "./dictionary";
@@ -385,6 +385,20 @@ function Settings(props: PageProps) {
       </Segmented>
     </View>
     <Rule />
+    {desktop && <>
+      <View class="gap-2">
+        <View class="flex-row items-center justify-between gap-3">
+          <Section text={t("backgroundTransparency")} />
+          <Text testID="background-transparency-value" class="text-sm font-medium" style={{ color: token("muted-foreground") }}>{`${state.backgroundTransparency()}%`}</Text>
+        </View>
+        <Note text={t(platform.os === "windows" ? "backgroundTransparencyWindows" : "backgroundTransparencyNote")} />
+        <Slider testID="background-transparency" label={t("backgroundTransparency")}
+          value={state.backgroundTransparency()} min={0} max={70} step={5}
+          disabled={!state.preferencesReady() || platform.os === "windows"}
+          onChange={state.previewBackgroundTransparency} onChangeEnd={state.saveBackgroundTransparency} />
+      </View>
+      <Rule />
+    </>}
     <View class="gap-2">
       <Switch testID="mascot-animation" label={t("mascotAnimation")}
         checked={state.data().mascotAnimation} onChange={state.setMascotAnimation} />

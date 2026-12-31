@@ -19,6 +19,12 @@ import { UpdateOverlay } from "./src/update-overlay";
 
 type ScreenProps = { state: DictionaryState; label: Label };
 
+/** Adjust only background colors, leaving text and controls fully opaque. */
+function background(role: "background" | "sidebar", transparency: number): string {
+  const base = token(role);
+  return transparency > 0 && platform.os !== "windows" ? `color-mix(in srgb, ${base} ${100 - transparency}%, transparent)` : base;
+}
+
 /**
  * The height of the title bar the app draws: the window's own, or this when no window
  * reports one (headless runs). It matches `titleBar.height` in nsh.json, the window inset
@@ -40,10 +46,10 @@ function Sidebar(props: ScreenProps & { toggle: () => void; walking: () => boole
   // Keep the toggle to the right of the native window controls, even in the narrow rail.
   const sidebarWidth = () => Math.max(176, bar.left + 48);
   return <View testID="sidebar" class="shrink-0 justify-between border-r pb-4"
-    style={{ width: sidebarWidth(), backgroundColor: token("sidebar"), borderColor: token("border") }}>
+    style={{ width: sidebarWidth(), backgroundColor: background("sidebar", state.backgroundTransparency()), borderColor: token("border") }}>
     <View class="gap-5">
       <View desktop={{ windowDrag: true }} class="flex-row items-center justify-end px-3"
-        style={{ height: bar.height || barFallback, backgroundColor: token("sidebar") }}>
+        style={{ height: bar.height || barFallback }}>
         <View desktop={{ windowDrag: false }}>
           <Button testID="toggle-sidebar" label={t("collapseSidebar")}
             icon="sidebarClose" iconOnly variant="nav" onPress={props.toggle} />
@@ -81,7 +87,6 @@ function Toolbar(props: ScreenProps & { sidebarOpen: boolean; toggleSidebar: () 
       desktop={{ windowDrag: true }}
       class="flex-row items-center px-6 lg:px-8"
       style={{
-        backgroundColor: token("background"),
         minHeight: bar.height || barFallback,
         // Windows and GTK draw their window buttons at this end of the bar.
         paddingRight: bar.right > 0 ? bar.right + 24 : undefined,
@@ -319,6 +324,11 @@ function App() {
   if (platform.os === "macos" || platform.os === "windows" || platform.os === "linux") startSelectionLookup(state);
   if (platform.os === "macos" || platform.os === "windows" || platform.os === "linux") {
     const window = currentWindow();
+    if (platform.os === "macos") window.set({ transparent: true });
+    if (platform.os === "linux") {
+      void DesktopSupport.prepareTransparentWindows().then(() => window.set({ transparent: true }))
+        .catch((error) => console.warn("Unable to prepare transparent windows", error));
+    }
     const available = signal(platform.os !== "linux");
     const trayEnabled = () => state.preferencesReady() && state.data().showMenuBarIcon && available();
     const show = () => { window.show(); window.focus(); };
@@ -371,10 +381,11 @@ function App() {
       } : null);
     });
   }
-  return <View class="flex-1 flex-row" style={{ backgroundColor: token("background") }}>
+  return <View class="flex-1 flex-row">
     {sidebarOpen() && <Sidebar state={state} label={label} walking={walking}
       setPerch={(view) => { perch = view; }} toggle={toggleSidebar} />}
-    <View class="min-h-0 min-w-0 flex-1">
+    <View testID="app-background" class="min-h-0 min-w-0 flex-1"
+      style={{ backgroundColor: background("background", state.backgroundTransparency()) }}>
       {state.storageError() && <View class="border-b px-6 py-2" style={{ borderColor: token("border") }}>
         <Note warning text={label("storageError")} />
       </View>}

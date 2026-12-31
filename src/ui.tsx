@@ -1,5 +1,5 @@
 import { computed, createMotion, Image, reduceMotion, Text, token, View } from "nsh";
-import { Button as BaseButton, Combobox, Switch as BaseSwitch, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
+import { Button as BaseButton, Combobox, Slider as BaseSlider, Switch as BaseSwitch, Tab, Tabs, Toggle, ToggleGroup } from "nsh/base";
 import { Icon as Glyph } from "nsh-icon";
 import { ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, Clock, Heart, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Trash2, Volume2, X } from "nsh-icon-lucide";
 import type { JSX } from "nsh/jsx-runtime";
@@ -98,7 +98,7 @@ const looks: Record<Variant, { bg: Role | null; fg: Role; hover: Role; active: R
   primary: { bg: "primary", fg: "primary-foreground", hover: "primary-hover", active: "primary-active", selectedBg: "primary-active", selectedFg: "primary-foreground", edge: null },
   secondary: { bg: "card", fg: "foreground", hover: "muted", active: "secondary", selectedBg: "muted", selectedFg: "primary", edge: "border" },
   ghost: { bg: "background", fg: "foreground", hover: "muted", active: "secondary", selectedBg: "muted", selectedFg: "primary", edge: null },
-  nav: { bg: "sidebar", fg: "sidebar-foreground", hover: "rail-hover", active: "sidebar-accent", selectedBg: "sidebar-accent", selectedFg: "sidebar-accent-foreground", edge: null },
+  nav: { bg: null, fg: "sidebar-foreground", hover: "rail-hover", active: "sidebar-accent", selectedBg: "sidebar-accent", selectedFg: "sidebar-accent-foreground", edge: null },
   chip: { bg: "muted", fg: "primary", hover: "wash-hover", active: "secondary", selectedBg: "primary", selectedFg: "primary-foreground", edge: null },
   /** No surface of its own: an icon inside a field or a row, which the surface around it draws. */
   plain: { bg: null, fg: "primary", hover: "wash-hover", active: "secondary", selectedBg: "muted", selectedFg: "primary", edge: null }
@@ -150,6 +150,20 @@ export function Button(props: {
     {props.icon && <Icon name={props.icon} color={foregroundRole()} size={props.size === "sm" ? 15 : 17} />}
     {!props.iconOnly && <Text class="shrink text-sm font-medium" style={{ color: color(foregroundRole()) }}>{props.label}</Text>}
   </BaseButton>;
+}
+
+/** A single-value slider with the app's track, thumb, and keyboard focus styles. */
+export function Slider(props: {
+  label: string; value: number; min: number; max: number; step: number; disabled?: boolean;
+  testID?: string; onChange: (value: number) => void; onChangeEnd: (value: number) => void;
+}) {
+  return <BaseSlider testID={props.testID} accessibilityLabel={props.label} value={props.value}
+    min={props.min} max={props.max} step={props.step} disabled={props.disabled}
+    class="w-full" trackClass="h-8 justify-center disabled:opacity-50"
+    indicatorClass="h-1.5 rounded-full bg-muted" rangeClass="rounded-full bg-primary"
+    thumbClass="size-4 rounded-full border border-border bg-card focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+    onChange={({ value }) => { if (typeof value === "number") props.onChange(value); }}
+    onChangeEnd={({ value }) => { if (typeof value === "number") props.onChangeEnd(value); }} />;
 }
 
 /** A save toggle with a brief heart acknowledgement, independent of storage timing. */

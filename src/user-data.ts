@@ -22,6 +22,7 @@ export interface UserData {
   /** The language of the app's own labels and controls. */
   interfaceLanguage: InterfaceLanguage;
   theme: Appearance;
+  backgroundTransparency: number;
   sidebarIcon: SidebarIcon;
   showMenuBarIcon: boolean;
   mascotAnimation: boolean;
@@ -37,6 +38,7 @@ export const defaults: UserData = {
   variant: "simplified",
   interfaceLanguage: "zh",
   theme: "system",
+  backgroundTransparency: 0,
   sidebarIcon: "cozydict",
   showMenuBarIcon: true,
   mascotAnimation: true,
@@ -63,6 +65,8 @@ export async function readUserData(): Promise<UserData> {
     variant,
     interfaceLanguage: interfaceLanguages.includes(data.interfaceLanguage) ? data.interfaceLanguage : followedVariant,
     theme: appearances.includes(data.theme) ? data.theme : defaults.theme,
+    backgroundTransparency: typeof data.backgroundTransparency === "number" && Number.isFinite(data.backgroundTransparency)
+      ? Math.max(0, Math.min(70, Math.round(data.backgroundTransparency / 5) * 5)) : defaults.backgroundTransparency,
     sidebarIcon: isSidebarIcon(data.sidebarIcon) ? data.sidebarIcon : defaults.sidebarIcon,
     showMenuBarIcon: typeof data.showMenuBarIcon === "boolean" ? data.showMenuBarIcon : defaults.showMenuBarIcon,
     mascotAnimation: typeof data.mascotAnimation === "boolean" ? data.mascotAnimation : defaults.mascotAnimation,

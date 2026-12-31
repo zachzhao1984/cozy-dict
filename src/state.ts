@@ -28,6 +28,7 @@ export function createDictionaryState() {
   const storageError = signal(false);
   const selectionTrusted = signal(false);
   const preferencesReady = signal(false);
+  const backgroundTransparency = signal(0);
   const omarchyAvailable = signal(false);
   const speaking = signal<Accent | null>(null);
   const speechError = signal(false);
@@ -55,7 +56,6 @@ export function createDictionaryState() {
     const appearance = data().theme;
     const font = data().interfaceFont;
     if (appearance === "omarchy" && omarchyAvailable()) {
-      void DesktopSupport.setOmarchyTranslucent(true).catch((error) => console.warn("Unable to make Omarchy windows translucent", error));
       if (!followingOmarchy) {
         OmarchyTheme.followSystem();
         followingOmarchy = true;
@@ -66,7 +66,6 @@ export function createDictionaryState() {
       OmarchyTheme.stopFollowing();
       followingOmarchy = false;
     }
-    void DesktopSupport.setOmarchyTranslucent(false).catch((error) => console.warn("Unable to restore window opacity", error));
     setColorScheme(appearance === "omarchy" ? "system" : appearance);
     setTheme(baseThemeFor(font));
   }
@@ -81,6 +80,7 @@ export function createDictionaryState() {
     omarchyAvailable.set(available);
     const theme = stored.theme === "omarchy" && !available ? "system" : stored.theme;
     data.set({ ...stored, theme });
+    backgroundTransparency.set(stored.backgroundTransparency);
     applyAppearance();
     applyDockIcon(stored.sidebarIcon);
   }).catch((error) => {
@@ -280,6 +280,9 @@ export function createDictionaryState() {
     canGoBack, canGoForward, goBack: () => moveVisit(-1), goForward: () => moveVisit(1),
     term, entries, reverseResults, selected, selectEntry, selectedPart, entry, loading, failed, variant, data, storageError, preferencesReady, selectionTrusted,
     speaking, speechError, speak, exampleSpeaking, exampleSpeechError, speakExample, toggleFavorite, toggleFavoriteEntry, removeFavorite, language, label, theme, omarchyAvailable,
+    backgroundTransparency,
+    previewBackgroundTransparency: (value: number) => backgroundTransparency.set(value),
+    saveBackgroundTransparency: (value: number) => void changeData((current) => ({ ...current, backgroundTransparency: value })),
     setInterfaceFont: (font: string) => void changeData((current) => {
       const interfaceFont = font.trim();
       return { ...current, interfaceFont };

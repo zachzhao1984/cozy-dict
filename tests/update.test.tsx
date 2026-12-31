@@ -7,7 +7,7 @@ test("native update preferences persist in the app data directory", async () => 
   await app.waitFor('text:{"automatic":true,"skipped":"1.2.3"}');
 });
 
-test("update ring follows download progress and installs on quit", async () => {
+test("update progress becomes a restart capsule when download completes", async () => {
   const app = await open(fixture, { width: 900, height: 700 });
   await app.press("label:check");
   await app.waitFor("id:update-download");
@@ -21,10 +21,15 @@ test("update ring follows download progress and installs on quit", async () => {
   await app.press("label:check");
   expect(app.texts()).toContain("1");
   await app.press("label:finish");
-  await app.waitFor("id:update-on-quit");
-  await app.press("id:update-on-quit");
-  await app.waitFor("text:更新将在退出应用时安装。");
-  expect(app.texts()).toContain("1");
+  await app.waitFor("id:update-restart");
+  const capsule = app.layout("id:update-restart")!;
+  expect(capsule.width).toBe(240);
+  expect(capsule.height).toBeLessThanOrEqual(56);
+  expect(app.viewStyle("id:update-restart")!.cornerRadii![0]).toBeGreaterThanOrEqual(capsule.height / 2);
+  expect(app.shows("id:update-on-quit")).toBe(false);
+  await app.press("id:update-restart");
+  await app.waitUntil(() => app.texts("id:installed")[0] === "1");
+  expect(app.texts("id:checks")).toEqual(["1"]);
 });
 
 test("update skip and automatic choices survive quiet checks", async () => {
@@ -52,8 +57,10 @@ test("update skip and automatic choices survive quiet checks", async () => {
   await app.press("label:progress");
   await app.waitFor("text:25%");
   await app.press("label:finish");
-  await app.waitFor("text:更新将在退出应用时安装。");
-  expect(app.texts()).toContain("1");
+  await app.waitFor("id:update-restart");
+  expect(app.texts("id:installed")).toEqual(["1"]);
+  await app.press("id:update-restart");
+  await app.waitUntil(() => app.texts("id:installed")[0] === "2");
 });
 
 test("update reports when the external download page cannot open", async () => {

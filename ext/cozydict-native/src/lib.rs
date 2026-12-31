@@ -106,6 +106,14 @@ pub struct DesktopSupport;
 
 #[module]
 impl DesktopSupport {
+    /// Prepares transparent GTK windows before the main window background is drawn.
+    pub async fn prepare_transparent_windows() -> Result<(), String> {
+        #[cfg(target_os = "linux")]
+        run_on_main_thread(|| unsafe { selection::linux::install_transparent_css() })
+            .await.map_err(|error| error.to_string())?;
+        Ok(())
+    }
+
     /// Reports whether the Linux desktop has a StatusNotifier watcher.
     pub async fn tray_available() -> Result<bool, String> {
         blocking(|| {
@@ -145,15 +153,6 @@ impl DesktopSupport {
         }).await.map_err(|error| error.to_string())
     }
 
-    /// Makes the app's windows translucent on Hyprland while the Omarchy appearance is active.
-    pub async fn set_omarchy_translucent(enabled: bool) -> Result<(), String> {
-        blocking(move || {
-            #[cfg(target_os = "linux")]
-            { selection::linux::set_app_opacity(enabled); }
-            #[cfg(not(target_os = "linux"))]
-            { let _ = enabled; }
-        }).await.map_err(|error| error.to_string())
-    }
 }
 
 /// Read-only queries against the bundled dictionary.

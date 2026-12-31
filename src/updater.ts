@@ -139,7 +139,7 @@ export function createUpdater(api: UpdateServices = services) {
   }
 
   async function install(restart: boolean) {
-    if (busy || stage() !== "ready") return;
+    if (busy || (stage() !== "ready" && !(restart && stage() === "staged"))) return;
     busy = true;
     stage.set("installing");
     try {

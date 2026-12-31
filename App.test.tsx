@@ -4,7 +4,6 @@ const desktop = { platform: "macos", width: 1180, height: 800,
   modules: { "cozydict-native": {
     "DockIcon.set": () => {},
     "DesktopSupport.omarchyAvailable": () => false,
-    "DesktopSupport.setOmarchyTranslucent": () => {},
   } },
 } as const;
 
@@ -58,6 +57,38 @@ test("settings tabs group controls and preserve changes when switching", async (
   await app.waitFor("label:General");
   await app.waitFor("label:Display");
   await app.waitFor("label:About");
+});
+
+test("background transparency previews, persists, and keeps content opaque", async () => {
+  const app = await open("./App.tsx", { ...desktop, reducedMotion: true });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.press("id:settings-tab-display");
+  await app.waitFor("label:背景透明度");
+  expect(app.texts("id:background-transparency-value")).toEqual(["0%"]);
+  await app.drag("label:背景透明度", { x: 150, y: 0 });
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").backgroundTransparency > 0);
+  const value = JSON.parse(app.storage()["lexicon.user.v2"]).backgroundTransparency;
+  expect(app.texts("id:background-transparency-value")).toEqual([`${value}%`]);
+  expect(app.viewStyle("id:app-background")!.backgroundColor!.endsWith("ff")).toBe(false);
+  expect(app.viewStyle("id:sidebar")!.backgroundColor!.endsWith("ff")).toBe(false);
+  expect(app.spanStyle("text:背景透明度").color.endsWith("ff")).toBe(true);
+  const stored = app.storage()["lexicon.user.v2"];
+  const reopened = await open("./App.tsx", { ...desktop, storage: { "lexicon.user.v2": stored }, reducedMotion: true });
+  await reopened.waitFor("text:record");
+  await reopened.press("id:nav-settings");
+  await reopened.press("id:settings-tab-display");
+  await reopened.waitFor(`text:${value}%`);
+  expect(reopened.viewStyle("id:app-background")!.backgroundColor!.endsWith("ff")).toBe(false);
+});
+
+test("Windows explains why background transparency is unavailable", async () => {
+  const app = await open("./App.tsx", { ...desktop, platform: "windows", reducedMotion: true });
+  await app.waitFor("text:record");
+  await app.press("id:nav-settings");
+  await app.press("id:settings-tab-display");
+  await app.waitFor("text:Windows 暂不支持调整背景透明度。");
+  expect(app.accessibility("label:背景透明度")!.disabled).toBe(true);
 });
 
 test("looks up real entries, examples and relations offline", async () => {
@@ -418,6 +449,7 @@ test("loads legacy preferences, history and favorites and saves only supported d
     variant: legacyData.variant,
     interfaceLanguage: "hant",
     theme: "system",
+    backgroundTransparency: 0,
     sidebarIcon: "cozydict",
     showMenuBarIcon: true,
     mascotAnimation: true,
@@ -884,9 +916,8 @@ test("starts with the saved theme and interface language", async () => {
 test("offers the Omarchy appearance only on Omarchy and follows its theme via nsh-omarchy", async () => {
   let followed = 0;
   let stopped = 0;
-  const translucency: boolean[] = [];
   const without = await open("./App.tsx", { ...desktop, modules: { "cozydict-native": {
-    "DockIcon.set": () => {}, "DesktopSupport.omarchyAvailable": () => false, "DesktopSupport.setOmarchyTranslucent": () => {},
+    "DockIcon.set": () => {}, "DesktopSupport.omarchyAvailable": () => false,
   } } });
   await without.waitFor("text:record");
   await without.press("id:nav-settings");
@@ -898,7 +929,6 @@ test("offers the Omarchy appearance only on Omarchy and follows its theme via ns
     "cozydict-native": {
       "DockIcon.set": () => {},
       "DesktopSupport.omarchyAvailable": () => true,
-      "DesktopSupport.setOmarchyTranslucent": (enabled: boolean) => { translucency.push(enabled); },
     },
     "nsh-omarchy": {
       "Omarchy.followSystem": () => { followed++; },
@@ -912,20 +942,23 @@ test("offers the Omarchy appearance only on Omarchy and follows its theme via ns
   expect(app.texts()).toContain("Omarchy");
   await app.press("id:theme-omarchy");
   await app.waitUntil(() => followed === 1);
-  expect(translucency.at(-1)).toBe(true);
+  expect(app.viewStyle("id:app-background")!.backgroundColor!.endsWith("ff")).toBe(true);
   await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").theme === "omarchy");
+  await app.drag("label:背景透明度", { x: 150, y: 0 });
+  await app.waitUntil(() => JSON.parse(app.storage()["lexicon.user.v2"] || "{}").backgroundTransparency > 0);
+  expect(app.viewStyle("id:app-background")!.backgroundColor!.endsWith("ff")).toBe(false);
   await app.press("id:theme-system");
   await app.waitUntil(() => stopped === 1);
-  await app.waitUntil(() => translucency.at(-1) === false);
+  expect(app.viewStyle("id:app-background")!.backgroundColor!.endsWith("ff")).toBe(false);
   await app.setColorScheme("dark");
-  await app.waitUntil(() => app.viewStyle("id:sidebar")!.backgroundColor === "#131a2bff");
+  expect(app.viewStyle("id:sidebar")!.backgroundColor!.endsWith("ff")).toBe(false);
 });
 
 test("does not keep the Omarchy appearance when Omarchy is unavailable", async () => {
   const app = await open("./App.tsx", {
     ...desktop,
     storage: { "lexicon.user.v2": JSON.stringify({ ...JSON.parse(JSON.stringify({ variant: "simplified", interfaceLanguage: "zh", theme: "omarchy", sidebarIcon: "cozydict", showMenuBarIcon: true, mascotAnimation: true, selectionLookup: false, selectionModifier: "alt", interfaceFont: "", readingFont: "", history: [], favorites: [] })) }) },
-    modules: { "cozydict-native": { "DockIcon.set": () => {}, "DesktopSupport.omarchyAvailable": () => false, "DesktopSupport.setOmarchyTranslucent": () => {} } },
+    modules: { "cozydict-native": { "DockIcon.set": () => {}, "DesktopSupport.omarchyAvailable": () => false } },
   });
   await app.waitFor("text:record");
   await app.press("id:nav-settings");
@@ -1193,6 +1226,10 @@ test("startup and manual update checks share the in-app updater", async () => {
   } });
   await app.waitFor("text:record");
   await app.waitFor("id:update-download");
+  const overlay = app.layout("id:update-overlay")!;
+  const sidebar = app.layout("id:related-sidebar")!;
+  expect(overlay.width).toBe(sidebar.width);
+  expect(overlay.x + overlay.width).toBe(sidebar.x + sidebar.width);
   expect(app.shows("id:update-automatic")).toBe(false);
   expect(checks).toBe(1);
   await app.press("id:update-later");
